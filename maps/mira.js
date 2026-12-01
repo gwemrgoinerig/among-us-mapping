@@ -118,58 +118,47 @@ const roomLabels = Object.fromEntries(geometry.rooms.map(({ id, name, enName }) 
   [id, `${name} (${enName})`]
 ));
 
-const ventSites = [
-  { id: 'v-balcony', roomId: 'balcony', room: 'バルコニー',
-    x: 1038, y: 958, cleaning: { x: 1040, y: 996 }, connects: ['v-hallway', 'v-medbay'] },
-  { id: 'v-hallway', roomId: 'hallway', room: 'カフェテリア前の通路',
-    x: 1043, y: 668, cleaning: { x: 1043, y: 704 }, connects: ['v-balcony', 'v-admin'] },
-  { id: 'v-reactor', roomId: 'reactor', room: '原子炉',
-    x: 297, y: 557, cleaning: { x: 353, y: 556 }, connects: ['v-laboratory', 'v-decon', 'v-launchpad'] },
-  { id: 'v-laboratory', roomId: 'laboratory', room: '研究室',
-    x: 651, y: 458, cleaning: { x: 655, y: 505 }, connects: ['v-reactor', 'v-decon', 'v-office'] },
-  { id: 'v-office', roomId: 'office', room: 'オフィス',
-    x: 705, y: 258, cleaning: { x: 699, y: 304 }, connects: ['v-laboratory', 'v-admin', 'v-greenhouse'] },
-  { id: 'v-admin', roomId: 'admin', room: '管理室',
-    x: 995, y: 349, cleaning: { x: 1028, y: 331 }, connects: ['v-greenhouse', 'v-hallway', 'v-office'] },
-  { id: 'v-greenhouse', roomId: 'greenhouse', room: '温室',
-    x: 849, y: 96, cleaning: { x: 849, y: 57 }, connects: ['v-admin', 'v-office'] },
-  { id: 'v-medbay', roomId: 'medbay', room: '医務室',
-    x: 772, y: 954, cleaning: { x: 743, y: 925 }, connects: ['v-balcony', 'v-locker'] },
-  { id: 'v-decon', roomId: 'decontamination', room: '除染室',
-    x: 499, y: 766, cleaning: { x: 493, y: 728 }, connects: ['v-reactor', 'v-locker', 'v-laboratory'] },
-  { id: 'v-locker', roomId: 'locker-room', room: 'ロッカールーム',
-    x: 418, y: 879, cleaning: { x: 458, y: 879 }, connects: ['v-medbay', 'v-launchpad', 'v-decon'] },
-  { id: 'v-launchpad', roomId: 'launchpad', room: '発射台',
-    x: 86, y: 783, cleaning: { x: 86, y: 824 }, connects: ['v-reactor', 'v-locker'] }
-];
-
-const vents = ventSites.map(({ cleaning, ...vent }) => vent);
+const vents = [
+  { id: 'v-balcony', roomId: 'balcony', x: 1038, y: 958, connects: ['v-hallway', 'v-medbay'] },
+  { id: 'v-hallway', roomId: 'hallway', room: '逆Y字通路（カフェテリア側） (Hallway)',
+    x: 1043, y: 668, connects: ['v-balcony', 'v-admin'] },
+  { id: 'v-reactor', roomId: 'reactor', x: 297, y: 557, connects: ['v-laboratory', 'v-decon', 'v-launchpad'] },
+  { id: 'v-laboratory', roomId: 'laboratory', x: 651, y: 458, connects: ['v-reactor', 'v-decon', 'v-office'] },
+  { id: 'v-office', roomId: 'office', x: 705, y: 258, connects: ['v-laboratory', 'v-admin', 'v-greenhouse'] },
+  { id: 'v-admin', roomId: 'admin', x: 995, y: 349, connects: ['v-greenhouse', 'v-hallway', 'v-office'] },
+  { id: 'v-greenhouse', roomId: 'greenhouse', x: 849, y: 96, connects: ['v-admin', 'v-office'] },
+  { id: 'v-medbay', roomId: 'medbay', x: 772, y: 954, connects: ['v-balcony', 'v-locker'] },
+  { id: 'v-decon', roomId: 'decontamination', x: 499, y: 766, connects: ['v-reactor', 'v-locker', 'v-laboratory'] },
+  { id: 'v-locker', roomId: 'locker-room', x: 418, y: 879, connects: ['v-medbay', 'v-launchpad', 'v-decon'] },
+  { id: 'v-launchpad', roomId: 'launchpad', x: 86, y: 783, connects: ['v-reactor', 'v-locker'] }
+].map(vent => ({ room: roomLabels[vent.roomId], ...vent }));
 
 const wiringPanels = [
   { roomId: 'storage', x: 869, y: 899, tip: '保管庫が割り当てられた場合は、ここが必ず1か所目です。' },
-  { roomId: 'hallway', x: 650, y: 669, tip: '通信室前の配線は1か所目か2か所目です。次の行き先はタスク一覧で確認しましょう。' },
+  { roomId: 'hallway', room: '逆Y字通路（通信室側） (Hallway)', x: 650, y: 669,
+    tip: '逆Y字通路（通信室側）の配線は1か所目か2か所目です。次の行き先はタスク一覧で確認しましょう。' },
   { roomId: 'locker-room', x: 396, y: 846, tip: '研究室の配線も割り当てられていたら、ロッカールームを済ませてから除染室を通りましょう。' },
   { roomId: 'greenhouse', x: 812, y: 180, tip: '温室に行く前に、先に指定された端末で配線を終わらせましょう。' },
   { roomId: 'laboratory', x: 509, y: 420, tip: '研究室が割り当てられた場合は、ここが必ず最後です。' }
 ];
 
 const powerReceivers = [
-  { roomId: 'launchpad', x: 217, y: 812 },
-  { roomId: 'medbay', x: 704, y: 924 },
-  { roomId: 'communications', x: 708, y: 711 },
-  { roomId: 'office', x: 794, y: 315 },
+  { roomId: 'launchpad', x: 219, y: 824 },
+  { roomId: 'medbay', x: 729, y: 925 },
+  { roomId: 'communications', x: 702, y: 708 },
+  { roomId: 'office', x: 802, y: 279 },
   // 研究室の受電盤は正確な室内位置が未確認。
-  { roomId: 'laboratory', x: 650, y: 548 },
-  { roomId: 'greenhouse', x: 744, y: 124 },
-  { roomId: 'admin', x: 913, y: 243 },
-  { roomId: 'cafeteria', x: 1005, y: 754 }
+  { roomId: 'laboratory', x: 602, y: 513 },
+  { roomId: 'greenhouse', x: 744, y: 117 },
+  { roomId: 'admin', x: 917, y: 239 },
+  { roomId: 'cafeteria', x: 1037, y: 736 }
 ];
 
 const tasks = [
   // 発射台
   {
     id: 'launchpad-fuel', roomId: 'launchpad', x: 113, y: 887,
-    name: 'エンジンに燃料を供給する', enName: 'Fuel Engines', type: 'ショートタスク',
+    name: '燃料補給', enName: 'Fuel Engines', type: 'ショートタスク',
     glyph: '⛽', preview: 'fuel',
     description: '燃料タンク前の端末で、注入ボタンをメーターが満タンになるまで長押しします。発射台の1か所で完了します。',
     tip: '試合開始時に済ませると、会議後に発射台まで戻る手間が省けます。'
@@ -185,21 +174,21 @@ const tasks = [
   // 原子炉
   {
     id: 'reactor-start', roomId: 'reactor', x: 366, y: 502,
-    name: '原子炉を起動する', enName: 'Start Reactor', type: 'ロングタスク',
+    name: '原子炉の起動', enName: 'Start Reactor', type: 'ロングタスク',
     glyph: '🔋', preview: 'reactorTask',
     description: '左側のパネルで光ったマスを覚え、同じ順番で右側のマスを押します。パターンは各ラウンドで1つずつ増え、5回正解すると完了です。',
     tip: '前のラウンドの順番はそのままです。最後に増えたマスに注目しましょう。'
   },
   {
     id: 'reactor-manifolds', roomId: 'reactor', x: 313, y: 470,
-    name: 'マニホールドをアンロックする', enName: 'Unlock Manifolds', type: 'ショートタスク',
+    name: 'パネルのロック解除', enName: 'Unlock Manifolds', type: 'ショートタスク',
     glyph: '🔢', preview: 'manifolds',
     description: '原子炉の西側にある端末で、ランダムに並んだボタンを1から10まで順番に押します。',
     tip: 'パネルを開いたら先に1と2を見つけておくと、押し始めやすくなります。'
   },
   {
     id: 'reactor-divert', roomId: 'reactor', x: 298, y: 519,
-    name: '電力を変換する（送電）', enName: 'Divert Power', type: 'ロングタスク／ショートタスク',
+    name: '電力配分', enName: 'Divert Power', type: 'ロングタスク／ショートタスク',
     glyph: '⚡', preview: 'divert',
     description: '原子炉の送電盤で光っているレバーを上げます。その後、指定された発射台・医務室・通信室・オフィス・研究室・温室・管理室・カフェテリアのいずれかで電力を受け取ります。',
     tip: '研究室行きはショート、他の7行き先はロングです。原子炉へ行ったときに、同じ部屋のタスクとまとめましょう。'
@@ -224,7 +213,7 @@ const tasks = [
   // 医務室・オフィス
   {
     id: 'medbay-scan', roomId: 'medbay', x: 801, y: 914,
-    name: 'スキャンを実行する', enName: 'Submit Scan', type: 'ロングタスク', visual: true,
+    name: 'スキャンをする', enName: 'Submit Scan', type: 'ロングタスク', visual: true,
     glyph: '🧬', preview: 'scan',
     description: '医務室の東側にあるスキャン台を使い、約10秒間その場でスキャンを受けます。',
     tip: 'MIRA HQで唯一のビジュアルタスクです。可視タスクが有効なら、緑色のスキャン演出を仲間に見てもらえます。'
@@ -246,24 +235,24 @@ const tasks = [
     tip: 'タスクの端末は入口寄りです。近くではアドミン卓も使えるので、立ち位置だけで作業中かどうかを判断しないようにしましょう。'
   },
   {
-    id: 'admin-chart', roomId: 'admin', x: 1014, y: 244,
-    name: '船の進路を決める', enName: 'Chart Course', type: 'ショートタスク',
+    id: 'admin-chart', roomId: 'admin', x: 1024, y: 241,
+    name: '航路設定', enName: 'Chart Course', type: 'ショートタスク',
     glyph: '📍', preview: 'chart',
     description: '管理室の北東にある端末で、船のアイコンを点線上の中継点に沿って順番にドラッグします。',
     tip: '途中で点を飛ばさず、最後の点に届くまで船をドラッグしましょう。'
   },
   {
     id: 'admin-shields', roomId: 'admin', x: 953, y: 350,
-    name: 'シールドを準備する', enName: 'Prime Shields', type: 'ショートタスク',
+    name: 'シールドをプライムする', enName: 'Prime Shields', type: 'ショートタスク',
     glyph: '🛡', preview: 'shields',
-    description: 'アドミン卓の南側で、赤く光っている六角形をすべて押して白くします。',
+    description: '管理室のアドミン卓の南側で、赤く光っている六角形をすべて押して白くします。',
     tip: '白いマスは触らなくて大丈夫です。MIRA HQでは外から点灯を確認する可視演出はありません。'
   },
 
   // 温室と保管庫
   {
     id: 'greenhouse-o2-filter', roomId: 'greenhouse', x: 802, y: 123,
-    name: '酸素フィルターを清掃する', enName: 'Clean O2 Filter', type: 'ショートタスク',
+    name: 'O2フィルター清掃', enName: 'Clean O2 Filter', type: 'ショートタスク',
     glyph: '🍃', preview: 'o2filter',
     description: '温室のガラス容器の左にあるフィルターを開き、落ち葉をすべて左側の排出口へドラッグします。',
     tip: '葉を出口まで運び切ってから、次の葉に取りかかりましょう。'
@@ -276,7 +265,7 @@ const tasks = [
     tip: 'カフェテリアに来たときにじょうろを取っておくと、温室までの往復が減ります。'
   },
   {
-    id: 'greenhouse-water-plants', roomId: 'greenhouse', x: 957, y: 127,
+    id: 'greenhouse-water-plants', roomId: 'greenhouse', x: 950, y: 119,
     name: '植物に水をやる（鉢に水をやる）', enName: 'Water Plants', type: 'ロングタスク',
     glyph: '🪴', preview: 'waterPlants',
     description: '保管庫でじょうろを取った後、温室の鉢植えの端末を開き、鉢を一つずつクリックして水をやります。',
@@ -285,8 +274,8 @@ const tasks = [
 
   // カフェテリアとバルコニー
   {
-    id: 'cafeteria-garbage', roomId: 'cafeteria', x: 1103, y: 752,
-    name: 'ごみ箱を空にする', enName: 'Empty Garbage', type: 'ショートタスク',
+    id: 'cafeteria-garbage', roomId: 'cafeteria', x: 1103, y: 736,
+    name: 'ゴミ出し', enName: 'Empty Garbage', type: 'ショートタスク',
     glyph: '🗑', preview: 'garbage',
     description: 'カフェテリアのごみ処理器で、右側のレバーを下に引いたまま、ごみがすべて落ちるまで待ちます。',
     tip: '作業はこの1か所で完了します。ごみを排出する可視演出はありません。'
@@ -300,7 +289,7 @@ const tasks = [
   },
   {
     id: 'balcony-asteroids', roomId: 'balcony', x: 928, y: 985,
-    name: '小惑星を一掃する', enName: 'Clear Asteroids', type: 'ロングタスク',
+    name: '隕石を破壊する', enName: 'Clear Asteroids', type: 'ロングタスク',
     glyph: '☄', preview: 'asteroids',
     description: 'バルコニー西側の端末で、画面を横切る小惑星を20個クリックして撃ち落とします。',
     tip: '中断しても撃墜数は残ります。MIRA HQでは周囲から砲撃の可視演出は見えません。'
@@ -310,16 +299,14 @@ const tasks = [
     name: '気象を調べる', enName: 'Measure Weather', type: 'ショートタスク',
     glyph: '🌤', preview: 'generic',
     description: 'バルコニーの東端にある観測機器で「Begin」を押し、測定が終わるまで数秒待ちます。',
-    tip: '小惑星のタスクもあるときは、一度の訪問で両方を済ませましょう。'
+    tip: '隕石を破壊するタスクもあるときは、一度の訪問で両方を済ませましょう。'
   },
 
-  ...wiringPanels.map(({ roomId, x, y, tip }) => ({
-    id: `${roomId}-wiring`, roomId, x, y,
-    room: roomId === 'hallway' ? '通信室前の通路 (Hallway)' : roomLabels[roomId],
-    name: '配線を修理する', enName: 'Fix Wiring', type: '共通タスク',
+  ...wiringPanels.map(panel => ({
+    ...panel, id: `${panel.roomId}-wiring`,
+    name: '配線修理', enName: 'Fix Wiring', type: '共通タスク',
     glyph: '⚡', preview: 'wiring',
-    description: '左右で色や記号が同じ線を4組つなぎます。保管庫 → 通信室前の通路 → ロッカールーム → 温室 → 研究室の並びから指定された3か所を、この順序で回ります。',
-    tip
+    description: '左右で色や記号が同じ線を4組つなぎます。保管庫 → 逆Y字通路（通信室側） → ロッカールーム → 温室 → 研究室の並びから指定された3か所を、この順序で回ります。'
   })),
 
   ...powerReceivers.map(({ roomId, x, y }) => ({
@@ -333,11 +320,11 @@ const tasks = [
       : 'この部屋が受電先なら、先に原子炉で送電してから来ましょう。'
   })),
 
-  ...ventSites.map(({ id, roomId, room, cleaning }) => ({
-    id: `clean-${id}`, roomId, room, ...cleaning,
+  ...vents.map(({ id, roomId, room, x, y }) => ({
+    id: `clean-${id}`, roomId, room, x, y,
     name: 'ベントを清掃する', enName: 'Clean Vent', type: 'ショートタスク',
     glyph: '🧹', preview: 'cleanVent',
-    description: '割り当てられたベントを開き、中のごみをすべて画面の外へドラッグします。清掃中はそのベントが使えなくなり、中にいたプレイヤーは外に出されます。',
+    description: '割り当てられたベントを開き、中のごみを1つずつクリックまたはタップします。すべて取り除けば完了です。生きているクルーが掃除している間は、そのベントが一時的に使えなくなり、中に潜んでいたインポスターは外に出されます。',
     tip: '候補はマップ上の11基で、作業は指定された1基だけです。押し出されたプレイヤーがエンジニアの場合もあります。'
   }))
 ].map(task => ({
@@ -351,7 +338,7 @@ const reactorMeltdown = {
   category: '致命的サボタージュ（45秒）', critical: true, isDoor: false, timer: 45,
   glyph: '☢', preview: 'critical', previewLabel: 'MELTDOWN', previewHint: '2人で左右の端末を同時に長押し',
   effect: '45秒のカウントダウンが始まり、時間内に解除できなければインポスターの勝利です。',
-  tip: '原子炉までの徒歩ルートには除染室があります。北棟やカフェテリアにいるクルーを西へ誘導したいときに有効です。'
+  tip: '原子炉までの徒歩ルートには除染室があります。温室やカフェテリアにいるクルーを原子炉へ誘導したいときに有効です。'
 };
 
 const oxygenDepleted = {
@@ -364,7 +351,7 @@ const oxygenDepleted = {
 const commsSabotaged = {
   category: '情報妨害', critical: false, isDoor: false,
   glyph: '📡', preview: 'keypad',
-  effect: 'クルーのタスク一覧・案内・進捗バーが見えなくなり、アドミンとドアログが止まります。蓄積済みのドアログも消去され、科学者の携帯バイタルが使えなくなります。',
+  effect: 'クルーのタスク一覧とタスクの場所を示す矢印が消え、進捗バーも見えなくなります。エンジニアはベントを使えなくなります。アドミン・ドアログ・科学者の携帯バイタルも使えず、それまでのドアログは消去されます。',
   tip: '通過記録を消し、直前のベント移動をドアログで追われにくくしたいときに使えます。'
 };
 
@@ -383,23 +370,23 @@ const sabotages = [
   },
   {
     ...oxygenDepleted,
-    id: 'sab-o2-greenhouse', roomId: 'greenhouse', room: roomLabels.greenhouse, x: 896, y: 120,
+    id: 'sab-o2-greenhouse', roomId: 'greenhouse', room: roomLabels.greenhouse, x: 883, y: 110,
     name: '酸素枯渇（温室側）', enName: 'Oxygen Depleted (Greenhouse)',
     howToFix: '温室の酸素設備で、表示された5桁のコードを入力して確定します。発射台前廊下でも入力が必要です。順不同で、時間内なら1人で両方を解除できます。'
   },
   {
     ...oxygenDepleted,
-    id: 'sab-o2-launchpad-hall', room: '発射台前廊下 (Launchpad Hallway)', x: 296, y: 846,
+    id: 'sab-o2-launchpad-hall', room: '発射台前廊下 (Launchpad Hallway)', x: 284, y: 843,
     name: '酸素枯渇（発射台前廊下側）', enName: 'Oxygen Depleted (Launchpad Hallway)',
     howToFix: '発射台と医務室の間の廊下にある端末で、表示された5桁のコードを入力して確定します。温室側の端末でも入力が必要です。'
   },
   {
-    id: 'sab-lights', roomId: 'office', room: roomLabels.office, x: 744, y: 247,
+    id: 'sab-lights', roomId: 'office', room: roomLabels.office, x: 744, y: 241,
     name: '停電', enName: 'Fix Lights', category: '視界妨害', critical: false, isDoor: false,
     glyph: '💡', preview: 'switches',
     effect: 'クルーの視界が狭くなります。インポスターの視界は通常どおりです。',
     howToFix: 'オフィスの配電盤を開き、5つのスイッチのランプがすべて緑になるように切り替えます。1人で解除できます。',
-    tip: '逆Y字でクルーがどの枝に進んだか見えにくくしたいときや、オフィスに人を集めたいときに向いています。'
+    tip: '逆Y字通路でクルーがどの枝に進んだか見えにくくしたいときや、オフィスに人を集めたいときに向いています。'
   },
   {
     ...commsSabotaged,
@@ -409,7 +396,7 @@ const sabotages = [
   },
   {
     ...commsSabotaged,
-    id: 'sab-comms-office', roomId: 'office', room: roomLabels.office, x: 785, y: 354,
+    id: 'sab-comms-office', roomId: 'office', room: roomLabels.office, x: 794, y: 250,
     name: '通信妨害（オフィス側）', enName: 'Comms Sabotaged (Office)',
     howToFix: 'オフィスの無線端末で表示された5桁のコードを入力し、確定します。コードは約10秒ごとに変わるため、通信室側のプレイヤーと入力のタイミングを合わせましょう。'
   }
@@ -442,11 +429,11 @@ const surveillance = [
 
 const sensors = [
   { id: 'north-sensor', cx: 854, cy: 429, title: '北の通過センサー', subtitle: 'North Sensor',
-    description: '逆Y字の北枝、オフィス・管理室・温室へ向かう廊下にあります。' },
+    description: '逆Y字通路の北枝、オフィス・管理室・温室へ向かう廊下にあります。' },
   { id: 'southwest-sensor', cx: 717, cy: 618, title: '南西の通過センサー', subtitle: 'Southwest Sensor',
-    description: '逆Y字の南西枝にあります。この先は通信室・医務室・発射台や、ロッカールームから除染室を通る研究区画につながります。' },
+    description: '逆Y字通路（通信室側）にあります。この先は通信室・医務室・発射台につながり、ロッカールームから除染室を通ると原子炉・研究室に行けます。' },
   { id: 'southeast-sensor', cx: 988, cy: 626, title: '南東の通過センサー', subtitle: 'Southeast Sensor',
-    description: '逆Y字の南東枝、カフェテリア・保管庫・バルコニーへ向かう側にあります。' }
+    description: '逆Y字通路（カフェテリア側）にあります。この先はカフェテリア・保管庫・バルコニーにつながります。' }
 ];
 
 const balconyDoors = [
@@ -462,7 +449,8 @@ const features = [
     description: 'カフェテリア左側のテーブルにあるボタンです。押すとその場で緊急会議を開けます。',
     details: [
       '使える回数と会議後のクールダウンはルーム設定で変わります。',
-      'サボタージュが発動している間はボタンを押せません。死体の通報は可能です。'
+      '原子炉メルトダウンや酸素枯渇などの致命的なサボタージュ中は、このボタンを押せません。通信妨害中もボタンは使えません。',
+      '死体を通報しても会議を開けます。通報で会議が始まると、進行中の致命的なサボタージュは解除されます。'
     ]
   },
   {
@@ -525,7 +513,7 @@ export default {
     criticalSabotages: '原子炉メルトダウン・酸素枯渇は既定45秒。原子炉は2人で同時に操作し、酸素は温室と発射台前廊下でコードを入力します。',
     notes: [
       'オフィスで停電を修理します。通信妨害はオフィスと通信室の両方で解除し、ドアログの履歴が消えます。',
-      '逆Y字の3つの通過センサーは、通信室のドアログから確認できます。各部屋の人数は管理室のアドミンに表示されます。',
+      '逆Y字通路の3つの通過センサーは、通信室のドアログから確認できます。各部屋の人数は管理室のアドミンに表示されます。',
       '扉閉鎖サボタージュはありません。除染室は扉脇のボタンで入り、バルコニーのガラス扉は近づくと開きます。',
       '11基のベントが一つにつながっています。クルー側もエンジニア役職ならベントを利用できます。',
       'マーカーは操作するエリアの目安です。見分けやすいように同じエリア内で位置を調整しています。'

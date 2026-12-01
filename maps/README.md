@@ -9,14 +9,18 @@
 - `surveillance` と `features` は同じ形で、`id, kind, shape, title, subtitle, badge, description, details`（文字列の配列）と図形属性を持ちます。範囲は `rect` または `circle` で指定します。絵の位置は既定で図形の中央です。`propX` と `propY` で位置を、`propType` で同じ配列内の別の `kind` の絵を指定できます。任意の `glyph` は汎用プレビューに使います。
 - `surveillance.kind` は `monitor`、`camera`、`admin`、`vitals`、`doorlog`、`binoculars`。`features.kind` は `button`、`ladder`、`platform`、`zipline`、`decon`、`spawn`、`door`、`other` です。
 - `vents` の各項目は `id, room, x, y, connects` を持ちます。直接つながる相手の ID を双方の `connects` に書きます。任意の `ventNetworks`（`id, label, ventIds`）はダイアログのグループ名に使います。
+- マップの `ventStyle` は `grate`（既定の格子）、`hole`（亀裂のある穴）、`plant`（植物）から選べます。地図上の絵と `vent` プレビューの両方に反映されます。
 - 座標の原点は左上です。アイコンとベントの中心、ホットスポットの範囲全体、`propX, propY` は `0..viewBox.width`、`0..viewBox.height` に収めます。タスク・妨害・監視設備・仕掛け・ベントの ID は、同じマップ内で一意にします。
 
 ## プレビュー
 
-`preview` に型を指定できます。省略時は従来の ID 規則を使い、未該当の項目は `generic` で描画します。ベントの既定は `vent`、`critical: true` で `timer` を持つ妨害の既定は `critical` です。致命的サボタージュでは `timer`（秒、正の整数）、`previewLabel`（短い英字）、`previewHint`（短い日本語）を設定します。
+`preview` に型を指定できます。監視設備と仕掛けでは、指定を省くと `camera`・`monitor` → `camera`、`door` → `doorManual`、`admin`・`vitals`・`doorlog`・`binoculars`・`ladder`・`platform`・`zipline`・`decon`・`button`・`spawn` → 同名の型になります。
 
-- 共通・設備・仕掛け — `generic`、`keypad`、`switches`、`doorManual`、`camera`、`admin`、`vitals`、`doorlog`、`binoculars`、`ladder`、`platform`、`zipline`、`decon`、`button`、`vent`
-- 妨害 — `critical`、`sabLights`、`sabComms`、`sabDoor`
+該当する型がなければ従来の ID 規則を使い、最後に `generic` で英語名（`enName`、`subtitle`、`title` の順）と進捗を描画します。ベントの既定は `vent`、`critical: true` で `timer` を持つ妨害の既定は `critical` です。致命的サボタージュでは `timer`（秒、正の整数）、`previewLabel`（短い英字）、`previewHint`（短い日本語）を設定します。
+
+- 共通・設備・仕掛け — `generic`、`keypad`、`switches`、`doorManual`、`camera`、`admin`、`vitals`、`doorlog`、`binoculars`、`ladder`、`platform`、`zipline`、`decon`、`button`、`vent`、`spawn`
+- 妨害 — `critical`、`sabLights`、`sabComms`、`sabDoor`、`mushroomMixup`（キノコカオス）、`mushroomDoor`（キノコをたたいて開ける扉）
 - タスク — `card`、`wiring`、`garbage`、`transfer`、`asteroids`、`chart`、`steering`、`o2filter`、`shields`、`fuel`、`divert`、`calibrate`、`align`、`reactorTask`、`manifolds`、`scan`、`sample`
+- タスク（追加分） — `temperature`（気温を合わせる）、`waterPlants`（じょうろの回収・水やり）、`sortSamples`（標本の仕分け）、`artifact`（遺物の組み立て・保管）、`waterJug`（水を移す）、`cleanVent`（ベントからごみを出す）、`insertKeys`（鍵を差して回す）、`weatherNode`（気象ノードの迷路）、`burger`（具材を順に重ねる）
 
 リポジトリのルートで `node tools/validate-maps.mjs` を実行します。必須項目、ID、座標、参照、プレビューの型を全マップについて検査し、問題を一覧表示して終了コード 1 を返します。

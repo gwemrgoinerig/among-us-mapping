@@ -209,14 +209,14 @@ const tasks = [
   {
     id: 'laboratory-artifact', roomId: 'laboratory', x: 583, y: 424,
     name: '遺物を組み合わせる', enName: 'Assemble Artifact', type: 'ショートタスク',
-    glyph: '💎', preview: 'generic',
+    glyph: '💎', preview: 'artifact',
     description: '北側の作業台で、5つの破片をドラッグして縦長の結晶を復元します。',
     tip: '土台を先に置き、断面の形が合う破片を下から重ねましょう。'
   },
   {
     id: 'laboratory-samples', roomId: 'laboratory', x: 586, y: 547,
     name: '標本を分類する', enName: 'Sort Samples', type: 'ショートタスク',
-    glyph: '🧪', preview: 'generic',
+    glyph: '🧪', preview: 'sortSamples',
     description: '南側の作業台で、標本を動物・植物・鉱物の3つの箱へドラッグします。',
     tip: '箱の絵を先に確認し、見分けやすい標本から入れていきましょう。'
   },
@@ -271,14 +271,14 @@ const tasks = [
   {
     id: 'storage-watering-can', roomId: 'storage', x: 868, y: 854,
     name: '植物に水をやる（じょうろを取る）', enName: 'Water Plants (Get Watering Can)', type: 'ロングタスク',
-    glyph: '💧', preview: 'generic',
+    glyph: '💧', preview: 'waterPlants',
     description: '保管庫の棚を調べ、青いじょうろをクリックして取ります。次に温室の鉢植えへ向かいます。',
     tip: 'カフェテリアに来たときにじょうろを取っておくと、温室までの往復が減ります。'
   },
   {
     id: 'greenhouse-water-plants', roomId: 'greenhouse', x: 957, y: 127,
     name: '植物に水をやる（鉢に水をやる）', enName: 'Water Plants', type: 'ロングタスク',
-    glyph: '🪴', preview: 'generic',
+    glyph: '🪴', preview: 'waterPlants',
     description: '保管庫でじょうろを取った後、温室の鉢植えの端末を開き、鉢を一つずつクリックして水をやります。',
     tip: 'すべての鉢に水をやると完了です。温室のほかのタスクと一緒に済ませましょう。'
   },
@@ -294,7 +294,7 @@ const tasks = [
   {
     id: 'cafeteria-beverage', roomId: 'cafeteria', x: 1197, y: 752,
     name: '飲み物を買う', enName: 'Buy Beverage', type: 'ショートタスク',
-    glyph: '🥤', preview: 'generic',
+    glyph: '🥤', preview: 'keypad',
     description: '自販機の右下に描かれた飲み物を商品棚で探し、棚に書かれた英数字を入力して確定します。',
     tip: '容器の色だけで迷ったら、缶や箱の形も見比べましょう。'
   },
@@ -326,7 +326,7 @@ const tasks = [
     id: `${roomId}-accept-power`, roomId, x, y,
     name: '電力を変換する（受電）', enName: 'Accept Diverted Power',
     type: roomId === 'laboratory' ? 'ショートタスク' : 'ロングタスク',
-    glyph: '🔌', preview: 'generic',
+    glyph: '🔌', preview: 'divert',
     description: '原子炉で送電した後、指定された1か所の受電盤を開き、中央の接点を押して完了します。',
     tip: roomId === 'laboratory'
       ? '研究室行きはショートタスクです。受電マーカーは研究室内のおおよその位置を示しています。'
@@ -336,7 +336,7 @@ const tasks = [
   ...ventSites.map(({ id, roomId, room, cleaning }) => ({
     id: `clean-${id}`, roomId, room, ...cleaning,
     name: 'ベントを清掃する', enName: 'Clean Vent', type: 'ショートタスク',
-    glyph: '🧹', preview: 'generic',
+    glyph: '🧹', preview: 'cleanVent',
     description: '割り当てられたベントを開き、中のごみをすべて画面の外へドラッグします。清掃中はそのベントが使えなくなり、中にいたプレイヤーは外に出されます。',
     tip: '候補はマップ上の11基で、作業は指定された1基だけです。押し出されたプレイヤーがエンジニアの場合もあります。'
   }))
@@ -467,7 +467,7 @@ const features = [
   },
   {
     id: 'spawn-launchpad', kind: 'spawn', roomId: 'launchpad', shape: 'circle',
-    cx: 149, cy: 845, r: 16, glyph: '📍', preview: 'generic',
+    cx: 149, cy: 845, r: 16, glyph: '📍',
     title: '試合開始の出現場所', subtitle: 'Initial Spawn', badge: 'マップの仕掛け',
     description: '試合開始時は全員が発射台に集まって出現します。',
     details: [
@@ -477,7 +477,7 @@ const features = [
   },
   {
     id: 'spawn-cafeteria', kind: 'spawn', roomId: 'cafeteria', shape: 'circle',
-    cx: 1070, cy: 851, r: 16, glyph: '📍', preview: 'generic',
+    cx: 1070, cy: 851, r: 16, glyph: '📍',
     title: '会議後の出現場所', subtitle: 'Meeting Spawn', badge: 'マップの仕掛け',
     description: '緊急会議や死体通報による会議が終わると、生存者はカフェテリアに集まります。',
     details: [
@@ -496,7 +496,7 @@ const features = [
   },
   ...balconyDoors.map(door => ({
     ...door, kind: 'door', roomId: 'balcony', shape: 'circle', cy: 918, r: 16,
-    badge: 'マップの仕掛け', glyph: '🚪', preview: 'generic',
+    badge: 'マップの仕掛け', glyph: '🚪',
     description: 'カフェテリアとバルコニーを結ぶガラス扉です。近づくと自動で開きます。',
     details: [
       'カフェテリアの南に同じ仕組みの扉が2枚あります。',

@@ -29,6 +29,8 @@ if (nodeModule.registerHooks) {
 
 const { maps } = await import('../maps/index.js');
 const { previewTypes } = await import('../preview.js');
+const { ventArt } = await import('../vent-art.js');
+const ventStyles = ['grate', ...Object.keys(ventArt)];
 
 const errors = [];
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -83,6 +85,9 @@ function shape(item, path, options = Object.keys(shapeNumbers)) {
 function validateMap(value, path) {
   const map = record(value, path);
   fields(map, ['name', 'nameJa', 'badge'], path);
+  if ('ventStyle' in map) {
+    check(ventStyles.includes(map.ventStyle), `${path}.ventStyle`, `${ventStyles.join(' / ')} のいずれかが必要です`);
+  }
 
   const viewBox = record(map.viewBox, `${path}.viewBox`);
   fields(viewBox, ['width', 'height'], `${path}.viewBox`, value => Number.isFinite(value) && value > 0, '正の数値');

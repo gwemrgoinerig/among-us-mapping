@@ -164,7 +164,7 @@ const emptyGarbage = {
 };
 
 const recordTemperature = {
-  name: '気温を記録する', enName: 'Record Temperature', type: short, glyph: '🌡', preview: 'generic',
+  name: '気温を記録する', enName: 'Record Temperature', type: short, glyph: '🌡', preview: 'temperature',
   description: '矢印で記録値（Log）を変え、測定値（Reading）に合わせます。'
 };
 
@@ -199,7 +199,7 @@ const tasks = [
   }),
   task('cafeteria', {
     id: 'cafeteria-water-jug', name: 'ウォーターボトルを取り換える（後半）', enName: 'Replace Water Jug',
-    type: long, x: 350, y: 255, glyph: '💧', preview: 'generic',
+    type: long, x: 350, y: 255, glyph: '💧', preview: 'waterJug',
     description: '保管庫で最初の移し替えを終えたら、カフェテリア右上の給水容器で赤いボタンを長押しし、水を最後まで移します。',
     tip: '逆さになっている容器が空になるまで押し続けましょう。'
   }),
@@ -246,13 +246,13 @@ const tasks = [
   }),
   task('storage', {
     id: 'storage-watering-can', name: 'じょうろを取る', enName: 'Water Plants (Collect Watering Can)',
-    type: long, x: 724, y: 337, glyph: '🚿', preview: 'generic',
+    type: long, x: 724, y: 337, glyph: '🚿', preview: 'waterPlants',
     description: '保管庫の棚にある青いじょうろを選びます。拾ったら温室の植物に水をやります。',
     tip: 'じょうろが置かれる棚の位置は毎回同じとは限りません。棚を端から見ていきましょう。'
   }),
   task('storage', {
     id: 'storage-water-jug', name: 'ウォーターボトルを取り換える（前半）', enName: 'Replace Water Jug',
-    type: long, x: 786, y: 331, glyph: '💧', preview: 'generic',
+    type: long, x: 786, y: 331, glyph: '💧', preview: 'waterJug',
     description: '赤いボタンを長押しして、水を逆さの容器から立っている容器へ移します。次はカフェテリアです。',
     tip: '移し替えが済んだら、ビーチを通ってカフェテリアの給水容器へ向かいましょう。'
   }),
@@ -290,19 +290,19 @@ const tasks = [
   }),
   task('jungle', {
     id: 'monitor-mushroom', name: 'キノコを監視する', enName: 'Monitor Mushroom',
-    type: short, x: 1047, y: 911, glyph: '🍄', preview: 'generic',
+    type: short, x: 1047, y: 911, glyph: '🍄', preview: 'divert',
     description: '計器にある 4 つのスライダーを、それぞれ白い基準線まで動かします。',
     tip: 'ジャングル南東へ続く道をたどり、ベントの近くにある計器を探しましょう。'
   }),
   task('laboratory', {
     id: 'sort-samples', name: 'サンプルを仕分ける', enName: 'Sort Samples',
-    type: common, x: 545, y: 718, glyph: '🧪', preview: 'generic',
+    type: common, x: 545, y: 718, glyph: '🧪', preview: 'sortSamples',
     description: 'ジャングルで拾ったキノコと結晶を、研究室で対応する瓶にドラッグして仕分けます。',
     tip: '瓶に描かれたキノコと結晶の目印を見てから入れましょう。'
   }),
   task('laboratory', {
     id: 'assemble-artifact', name: '遺物を組み合わせる', enName: 'Assemble Artifact',
-    type: short, x: 533, y: 764, glyph: '🧩', preview: 'generic',
+    type: short, x: 533, y: 764, glyph: '🧩', preview: 'artifact',
     description: '破片 5 個を、形が合うよう下から積み上げて遺物を組み立てます。',
     tip: '一番下の破片を先に置くと、残りの向きや順番を決めやすくなります。'
   }),
@@ -328,7 +328,7 @@ const tasks = [
   }),
   task('greenhouse', {
     id: 'water-plants', name: '植物に水をやる', enName: 'Water Plants',
-    type: long, x: 987, y: 830, glyph: '🌱', preview: 'generic',
+    type: long, x: 987, y: 830, glyph: '🌱', preview: 'waterPlants',
     description: '保管庫からじょうろを持ってきたら、温室で植物を 4 株選んで水をやります。',
     tip: '水を与えると株の見た目が変わります。変わっていない株を探しましょう。'
   }),
@@ -390,7 +390,7 @@ const tasks = [
   }),
   task('communications', {
     id: 'fix-antenna', name: 'アンテナを修理する', enName: 'Fix Antenna',
-    type: short, x: 1361, y: 101, glyph: '📡', preview: 'generic',
+    type: short, x: 1361, y: 101, glyph: '📡', preview: 'align',
     description: '長押しでハンマーの強さを調整して放し、傾いたアンテナを中央に戻します。',
     tip: '中央に近付いたら、弱い打撃で少しずつ調整しましょう。'
   }),
@@ -420,7 +420,7 @@ function doorSabotage(roomId, x, y, effect, tip) {
   return {
     id: `door-${roomId}`, roomId, room: roomLabel(roomId),
     name: `ドア閉鎖（${roomsById.get(roomId).name}）`, enName: 'Door Sabotage',
-    category: '移動妨害', critical: false, isDoor: true, x, y, glyph: '🚪', preview: 'generic',
+    category: '移動妨害', critical: false, isDoor: true, x, y, glyph: '🚪', preview: 'mushroomDoor',
     effect,
     howToFix: '閉じた入口で、生えてくる小さなキノコを 6 個たたきます。キノコの壁が下がり、通れるようになります。',
     tip
@@ -443,7 +443,7 @@ const sabotages = [
   {
     id: 'sab-mushroom-mixup', roomId: 'jungle', room: 'ジャングル（温室付近）',
     name: 'キノコカオス', enName: 'Mushroom Mixup', category: '視界妨害',
-    critical: false, isDoor: false, x: 1026, y: 630, glyph: '🍄', preview: 'generic',
+    critical: false, isDoor: false, x: 1026, y: 630, glyph: '🍄', preview: 'mushroomMixup',
     effect: '紫の煙が出て、生存者の色と外見が短い間ランダムに変化します。服や色だけでは誰かを見分けにくくなります。',
     howToFix: '時間がたつと自動で解除され、外見が元に戻ります。温室付近のピンは発動位置の目安です。',
     tip: 'インポスターは目撃されたときの外見を隠すために使えます。クルーは煙が引くまで近くの相手との距離を取りましょう。'
@@ -496,13 +496,13 @@ function ladder(id, cx, cy, title, description, detail) {
 const features = [
   {
     id: 'beach-spawn', kind: 'spawn', shape: 'circle', cx: 506, cy: 445, r: 15,
-    preview: 'generic', glyph: '🔥', title: '開始地点（焚き火）', subtitle: 'Match Spawn - Beach', badge: '出現地点',
+    glyph: '🔥', title: '開始地点（焚き火）', subtitle: 'Match Spawn - Beach', badge: '出現地点',
     description: '試合が始まると、全員がビーチ中央の焚き火の周りに出現します。',
     details: ['会議後はミーティングルームの卓の周りに集合します。開始地点を選ぶ操作はありません。']
   },
   {
     id: 'meeting-button', kind: 'button', shape: 'circle', cx: 645, cy: 520, r: 16,
-    preview: 'generic', glyph: '🐚', title: '緊急会議の法螺貝', subtitle: 'Emergency Shell - Meeting Room', badge: '緊急会議',
+    glyph: '🐚', title: '緊急会議の法螺貝', subtitle: 'Emergency Shell - Meeting Room', badge: '緊急会議',
     description: 'ミーティングルーム中央の卓に置かれた法螺貝を使うと、緊急会議を開けます。',
     details: [
       '会議を開ける残り回数とクールダウンはロビー設定によります。',
@@ -511,7 +511,7 @@ const features = [
   },
   {
     id: 'meeting-spawn', kind: 'spawn', shape: 'circle', cx: 700, cy: 518, r: 15,
-    preview: 'generic', title: '会議後の出現地点', subtitle: 'Meeting Spawn - Meeting Room', badge: '出現地点',
+    title: '会議後の出現地点', subtitle: 'Meeting Spawn - Meeting Room', badge: '出現地点',
     description: '会議が終わると、生存者はミーティングルームの卓の周りから再開します。',
     details: ['卓の北西側はビーチ、東側は宿舎、南東側はジャングルにつながります。']
   },
@@ -549,7 +549,7 @@ const features = [
   },
   {
     id: 'mushroom-door', kind: 'door', shape: 'circle', cx: 1348, cy: 187, r: 13,
-    preview: 'generic', glyph: '🍄', title: 'キノコの扉', subtitle: 'Mushroom Door - Communications', badge: '扉の仕掛け',
+    preview: 'mushroomDoor', glyph: '🍄', title: 'キノコの扉', subtitle: 'Mushroom Door - Communications', badge: '扉の仕掛け',
     description: 'ドア閉鎖で塞がれた入口を調べ、画面に現れる小さなキノコを 6 個たたくと、壁が下がります。',
     details: [
       '各入口で手動で開けます。操作の途中で画面を閉じると、最初からやり直しになります。',
@@ -587,6 +587,7 @@ export default {
   badge: 'THE FUNGLE',
   viewBox: { width: 1500, height: 1000 },
   theme: { inner: '#394a3d', outer: '#0c302f', stars: false, grid: false },
+  ventStyle: 'plant',
   rules: {
     emergencyButton: '緊急会議はミーティングルーム中央の卓にある法螺貝から開けます。',
     criticalSabotages: '原子炉メルトダウンは 60 秒以内に、原子炉内の 2 台の手形スキャナーを 2 人で同時に長押しして解除します。',

@@ -175,7 +175,7 @@ const weatherNode = {
   enName: 'Fix Weather Node',
   visual: false,
   glyph: '🧩',
-  preview: 'generic',
+  preview: 'weatherNode',
   description: '屋外端末の迷路で、始点から終点まで線を通します。続いて研究室の盤で、修理したノードのスイッチを入れます。',
   tip: '修理したノードの名前を覚えておくと、研究室で対応するスイッチを見つけやすくなります。'
 };
@@ -196,7 +196,7 @@ const temperature = {
   type: short,
   visual: false,
   glyph: '🌡',
-  preview: 'generic',
+  preview: 'temperature',
   description: '上下ボタンを押して、左の数値を右に表示された気温に合わせます。端末は研究室と溶岩のそばにあり、指定された方で行います。',
   tip: '数字が離れているときは長押しし、近づいたら1回ずつ押しましょう。'
 };
@@ -213,7 +213,7 @@ const tasks = [
   {
     id: 'dropship-keys', roomId: 'dropship', room: 'ドロップシップ (Dropship)',
     name: '鍵を差し込む', enName: 'Insert Keys', type: common, visual: false,
-    x: 560, y: 45, glyph: '🔑', preview: 'generic',
+    x: 560, y: 45, glyph: '🔑', preview: 'insertKeys',
     description: '鍵を光っている鍵穴へドラッグして差し込み、90度回します。',
     tip: '割り当てられていれば、試合開始直後に船を出る前に済ませられます。'
   },
@@ -240,7 +240,7 @@ const tasks = [
   {
     id: 'o2-tree', roomId: 'o2', room: '酸素ルーム (O2) - 樹木室',
     name: '木を監視する', enName: 'Monitor Tree', type: short, visual: false,
-    x: 65, y: 506, glyph: '🌳', preview: 'generic',
+    x: 65, y: 506, glyph: '🌳', preview: 'divert',
     description: '4本のスライダーを動かして、それぞれの色の目盛りの高さにそろえます。',
     tip: '1色ずつ合わせると調整漏れを防げます。'
   },
@@ -263,7 +263,7 @@ const tasks = [
   {
     id: 'boiler-water-jug', roomId: 'boiler-room', room: 'ボイラー室 (Boiler Room) - 北西',
     name: 'ウォーターボトルを取り換える（ボイラー室）', enName: 'Replace Water Jug (Boiler Room)', type: long, visual: false,
-    x: 58, y: 733, glyph: '🚰', preview: 'generic',
+    x: 58, y: 733, glyph: '🚰', preview: 'waterJug',
     description: '赤いボタンを長押しして、片方の容器からもう片方へ水を移します。その後はオフィス西側の給水器へ向かいます。',
     tip: '水路を開くタスクもあれば、同じ部屋のバルブを先に回しておくと戻る手間が省けます。'
   },
@@ -315,7 +315,7 @@ const tasks = [
   {
     id: 'office-water-jug', roomId: 'office', room: 'オフィス (Office) - 西側の給水器',
     name: 'ウォーターボトルを取り換える（オフィス）', enName: 'Replace Water Jug (Office)', type: long, visual: false,
-    x: 536, y: 515, glyph: '🚰', preview: 'generic',
+    x: 536, y: 515, glyph: '🚰', preview: 'waterJug',
     description: 'ボイラー室で水を用意してから、オフィスの給水器で赤いボタンを長押しして水を移します。',
     tip: 'オフィスへ向かう前に、ボイラー室の工程が済んでいるか確認しましょう。'
   },
@@ -330,7 +330,7 @@ const tasks = [
   {
     id: 'office-boarding-pass', roomId: 'office', room: 'オフィス (Office) - カードとバイタルの間',
     name: '搭乗券をスキャンする', enName: 'Scan Boarding Pass', type: common, visual: false,
-    x: 806, y: 519, glyph: '🎫', preview: 'generic',
+    x: 806, y: 519, glyph: '🎫', preview: 'card',
     description: '左の矢印を押して搭乗券を出し、裏返してから赤い読み取り面に置きます。',
     tip: '読み取れないときは、バーコードの面が見えているか確かめましょう。'
   },
@@ -350,7 +350,7 @@ const tasks = [
   {
     id: 'laboratory-weather-switches', roomId: 'laboratory', room: '研究室 (Laboratory) - 西寄り',
     name: '気象ノードを修理する（スイッチ盤）', enName: 'Fix Weather Node (Switch Panel)',
-    type: 'ショートタスク／ロングタスク', visual: false, x: 911, y: 234, glyph: '🔌', preview: 'generic',
+    type: 'ショートタスク／ロングタスク', visual: false, x: 911, y: 234, glyph: '🔌', preview: 'switches',
     description: '屋外で指定ノードの迷路を解いてから、ここで対応するスイッチを入れます。CA・MLGはショート、GI・IRO・PD・TBはロングです。',
     tip: '屋外で作業したノードのラベルが点滅するので、同じ名前を盤で探しましょう。'
   },
@@ -358,7 +358,7 @@ const tasks = [
   {
     id: 'laboratory-telescope', roomId: 'laboratory', room: '研究室 (Laboratory) - 医務室寄りの北壁',
     name: '望遠鏡を調整する', enName: 'Align Telescope', type: short, visual: false,
-    x: 1044, y: 209, glyph: '🔭', preview: 'generic',
+    x: 1044, y: 209, glyph: '🔭', preview: 'steering',
     description: '望遠鏡を動かし、右下の見本と同じ天体を視野の中央に捉えます。',
     tip: '目標に近づくほど音の間隔が短くなります。'
   },
@@ -400,7 +400,7 @@ const tasks = [
   {
     id: 'specimen-artifacts', roomId: 'specimen-room', room: '標本室 (Specimen Room) - 北側',
     name: '遺物を保管する', enName: 'Store Artifacts', type: short, visual: false,
-    x: 1132, y: 610, glyph: '💎', preview: 'generic',
+    x: 1132, y: 610, glyph: '💎', preview: 'artifact',
     description: '左の4つの遺物をドラッグし、右側のケースの形が合うくぼみに入れます。',
     tip: '輪郭がはっきり違う遺物からしまうと、残りを見分けやすくなります。'
   },
@@ -508,7 +508,6 @@ const camera = {
   r: 14,
   badge: '監視カメラ',
   glyph: '📹',
-  preview: 'generic',
   details: [
     '地図のマーカーはカメラ位置の目安です。',
     'セキュリティルームのモニターで、この方向の映像に切り替えられます。',
@@ -521,7 +520,7 @@ const surveillance = [
     id: 'security-monitor', roomId: 'security', kind: 'monitor',
     shape: 'rect', x: 83, y: 416, width: 45, height: 30,
     title: '監視カメラ モニター（セキュリティ）', subtitle: 'Security Cameras',
-    badge: '監視設備（共通）', glyph: '📹', preview: 'generic',
+    badge: '監視設備（共通）', glyph: '📹',
     description: 'セキュリティルームの端末で、屋外の6方向の映像をリアルタイムで確認できます。左右の矢印で1画面ずつ切り替えます。',
     details: [
       '映像は East、Central、Northeast、South、Southwest、Northwest の6方向です。',
@@ -599,14 +598,14 @@ const features = [
   {
     id: 'spawn-dropship', roomId: 'dropship', kind: 'spawn', shape: 'circle', cx: 530, cy: 153, r: 15,
     title: '試合開始地点', subtitle: 'Starting Spawn - Dropship',
-    badge: '出現地点', glyph: '🚀', preview: 'generic',
+    badge: '出現地点', glyph: '🚀',
     description: '試合開始時は、全員がマップ北のドロップシップ内に出現します。南のランプから屋外に出られます。',
     details: ['標準の Classic では出現地点は固定です。鍵や進路のタスクがあれば、船を出る前に済ませられます。']
   },
   {
     id: 'spawn-office', roomId: 'office', kind: 'spawn', shape: 'circle', cx: 662, cy: 550, r: 15,
     title: '会議後の出現地点', subtitle: 'Meeting Spawn - Office',
-    badge: '出現地点', glyph: '◆', preview: 'generic',
+    badge: '出現地点', glyph: '◆',
     description: '緊急会議や死体通報による会議が終わると、オフィスの会議テーブル付近に集合します。',
     details: ['東口は溶岩側の屋外へ、西側の通路は管理室や南西の屋外へ続きます。']
   },
@@ -651,7 +650,7 @@ const features = [
   {
     id: 'ground-holes', kind: 'other', shape: 'circle', cx: 286, cy: 193, r: 15,
     title: '地面の穴（ベント）', subtitle: 'Vent Holes',
-    badge: 'マップの仕掛け', glyph: '◉', preview: 'generic',
+    badge: 'マップの仕掛け', glyph: '◉', preview: 'vent',
     description: 'Polus のベントは地面に開いた穴で、12か所が4系統に分かれています。インポスターと、役職が有効な場合のエンジニアが使えます。',
     details: ['インポスター表示で穴を選ぶと、直接移動できる穴と系統が分かります。']
   },
@@ -697,6 +696,7 @@ export default {
   badge: 'POLUS',
   viewBox: { width: 1360, height: 880 },
   theme: { inner: '#3c334e', outer: '#211b30', stars: false, grid: false },
+  ventStyle: 'hole',
   rules: {
     emergencyButton: 'オフィス西側のテーブルに緊急会議ボタンがあります。',
     criticalSabotages: '耐震装置が故障したら、60秒以内にドロップシップ左右のパネルを2人で同時に長押ししましょう。',

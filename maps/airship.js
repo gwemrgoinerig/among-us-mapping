@@ -202,13 +202,13 @@ const wiring = {
 };
 
 const receivePower = {
-  name: '電力を受け取る', enName: 'Accept Diverted Power', type: short, glyph: '⚡', preview: 'generic',
+  name: '電力を受け取る', enName: 'Accept Diverted Power', type: short, glyph: '⚡', preview: 'divert',
   description: '電気室で電力を送った後、指定された部屋の受電パネルを開き、中央のスイッチを倒します。',
   tip: '送電後にタスク一覧を開いて、7候補のうち自分の受電先を確かめましょう。'
 };
 
 const collectGarbage = {
-  name: 'ゴミ箱を空にする（回収）', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'generic',
+  name: 'ゴミ箱を空にする（回収）', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
   description: '指定された部屋のゴミ箱で、袋を上へ引き抜きます。その後、ミーティングルームの排出口でゴミを捨てます。',
   tip: '最初のゴミ箱は5候補のうち1つです。拾い終えたら会議室にある他のタスクとまとめて進めましょう。'
 };
@@ -220,7 +220,7 @@ const refuelEngine = {
 };
 
 const resetBreaker = {
-  name: 'ブレーカーをリセットする', enName: 'Reset Breakers', type: long, glyph: '🔌', preview: 'generic',
+  name: 'ブレーカーをリセットする', enName: 'Reset Breakers', type: long, glyph: '🔌', preview: 'switches',
   description: '電気室にある7台の表示を読み、番号1から7の順にレバーを下ろします。順番を間違えると最初からやり直しです。',
   tip: '番号と現在の開通ルートを覚えておくと、閉じた内部扉を回り込みやすくなります。'
 };
@@ -232,7 +232,7 @@ const download = {
 };
 
 const upload = {
-  name: 'データのアップロード', enName: 'Upload Data', type: 'ショート／ロングタスク', glyph: '⬆', preview: 'generic',
+  name: 'データのアップロード', enName: 'Upload Data', type: 'ショート／ロングタスク', glyph: '⬆', preview: 'transfer',
   description: 'ダウンロードを済ませたら、端末を動かして電波が入る位置を探し、そのまま送信の完了を待ちます。2つの船外デッキのどちらか一方で完了します。',
   tip: 'アンテナが3本立つ位置で送信が速くなります。ショートかロングかは最初のダウンロード場所で決まります。'
 };
@@ -262,7 +262,7 @@ const tasks = [
     const vent = vents[index];
     return task(vent.roomId, `clean-${vent.id}`, x, y, {
       room: vent.room,
-      name: 'ベントを清掃する', enName: 'Clean Vent', type: short, glyph: '🧹', preview: 'generic',
+      name: 'ベントを清掃する', enName: 'Clean Vent', type: short, glyph: '🧹', preview: 'cleanVent',
       description: `${vent.room}の指定されたベントを開き、中のごみを取り除きます。清掃中はその口を使えず、先に中にいたプレイヤーは押し出されます。`,
       tip: '同じ部屋にベントが2つある場合は、タスクの目印を確認しましょう。ベントを使っていた人がエンジニアの可能性もあります。'
     });
@@ -273,7 +273,7 @@ const tasks = [
     tip: '東側の個室は、扉を調べると開けられます。'
   }),
   task('main-hall', 'decontaminate', 873, 359, {
-    name: '除染する', enName: 'Decontaminate', type: short, glyph: '🚿', preview: 'generic',
+    name: '除染する', enName: 'Decontaminate', type: short, glyph: '🚿', preview: 'decon',
     description: 'メインホール北東の小室で装置を使い、汚染表示が0%になるまで待ちます。',
     tip: 'シャワー室へ進む途中で、北東の小部屋に寄っておきましょう。'
   }),
@@ -298,7 +298,7 @@ const tasks = [
     tip: '狙った位置に近づいたら、短めに押して強さを調整しましょう。'
   }),
   task('kitchen', 'make-burger', 431, 649, {
-    name: 'バーガーを作る', enName: 'Make Burger', type: short, glyph: '🍔', preview: 'generic',
+    name: 'バーガーを作る', enName: 'Make Burger', type: short, glyph: '🍔', preview: 'burger',
     description: '注文票を見て、皿に具材を下から順番に重ねます。',
     tip: '上下のバンズや、同じ具材が何枚あるかを先に見ておきましょう。'
   }),
@@ -348,7 +348,7 @@ const tasks = [
     tip: '収納先は書類によって変わります。光っている箇所を手がかりにしましょう。'
   }),
   task('cockpit', 'stabilize-steering', 123, 478, {
-    name: 'ステアリングを安定させる', enName: 'Stabilize Steering', type: short, glyph: '🧭', preview: 'generic',
+    name: 'ステアリングを安定させる', enName: 'Stabilize Steering', type: short, glyph: '🧭', preview: 'steering',
     description: '操縦輪の角度を緑の輪郭に合わせ、スロットルを矢印の位置まで動かします。',
     tip: '片方を合わせたら、もう一方の目印を確認しましょう。'
   }),
@@ -498,7 +498,7 @@ const admin = {
 function camera(roomId, id, title, cx, cy, description) {
   return {
     roomId, id, title, kind: 'camera', shape: 'circle', cx, cy, r: 12,
-    subtitle: 'Security Camera', badge: '監視カメラ', glyph: '📷', preview: 'generic', description,
+    subtitle: 'Security Camera', badge: '監視カメラ', glyph: '📷', description,
     details: [
       '映像はセキュリティルームのモニターで確認できます。通信妨害中は映像が止まります。',
       '赤いランプは監視中の目印です。カメラの位置と視野は模式図での目安です。'
@@ -512,7 +512,7 @@ const surveillance = [
   {
     id: 'security-monitor', roomId: 'security', kind: 'monitor', shape: 'rect', x: 757, y: 701, width: 43, height: 29,
     title: '監視カメラ モニター（セキュリティルーム）', subtitle: 'Security Cameras',
-    badge: '監視設備（共通）', glyph: '📷', preview: 'generic',
+    badge: '監視設備（共通）', glyph: '📷',
     description: 'エンジンルーム、金庫室、アーカイブ、セキュリティルーム、貨物室、ミーティングルームの映像を、左右のボタンで1画面ずつ切り替えます。',
     details: [
       '設置物は7基あり、切り替えて見られる映像は6画面です。アーカイブ付近にはカメラが2基あります。',
@@ -577,10 +577,10 @@ const features = [
       '閉じた扉ごとに解除が必要です。'], 'doorManual'),
   feature('lounge', 'toilet-stalls', 'door', 1340, 222, 'ラウンジの個室扉', 'Toilet Stalls',
     'ラウンジ東側に4つのトイレ個室があります。扉を調べると開きます。',
-    ['「トイレを掃除する」は、タスクの目印で指定された個室で行います。'], 'generic'),
+    ['「トイレを掃除する」は、タスクの目印で指定された個室で行います。'], 'doorManual'),
   feature('main-hall', 'decon-room', 'decon', 909, 355, '除染用の小室', 'Decontamination',
     'メインホール北東の小室に、ショートタスクの除染装置があります。',
-    ['シャワー室へ向かうには、メインホールの東側の通路を使います。'], 'generic'),
+    ['シャワー室へ向かうには、メインホールの東側の通路を使います。']),
   feature('ventilation', 'ventilation-gap', 'other', 1160, 393, '換気室の吹き抜け', 'Ventilation Gap',
     '換気室はシャワー室側と貨物室側に分かれています。2つの端末はそれぞれ行き止まりにあります。',
     ['ファンを回すときは貨物室側でコードを見て、船内を回ってシャワー室側の端末に入力します。'], 'generic'),
@@ -593,7 +593,7 @@ const features = [
     return feature(roomId, `spawn-${roomId}`, 'spawn', x, y, `出現候補（${name}）`, 'Spawn Point',
       '試合開始時と会議後は、候補6地点のうち提示された3地点から出現先を選べます。',
       ['10秒以内に選ばない場合、提示された3地点のいずれかに出現します。',
-        '残っているタスクに近い出現先を選ぶと移動を減らせます。'], 'generic');
+        '残っているタスクに近い出現先を選ぶと移動を減らせます。']);
   })
 ];
 

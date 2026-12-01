@@ -1,11 +1,13 @@
 import { maps } from './maps/index.js';
 import { startPreview, stopPreview } from './preview.js';
+import { ventArt } from './vent-art.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // State
 let currentMode = 'crewmate'; // 'crewmate' | 'impostor'
 let pinnedId = null;
+let dialogTarget = null;
 let currentMap;
 let ventsById;
 let ventComponents;
@@ -16,9 +18,12 @@ const tabImp = document.getElementById('tab-impostor');
 const topbar = document.querySelector('.topbar');
 const mapPicker = document.getElementById('map-picker');
 const mapBadge = document.getElementById('map-badge');
+const mapScroll = document.getElementById('map-scroll');
+const mapWrapper = document.getElementById('map-wrapper');
 const guideMap = document.getElementById('guide-map');
 const background = document.getElementById('map-background');
-const backgroundStops = guideMap.querySelectorAll('#space-bg stop');
+const backgroundGradient = document.getElementById('space-bg');
+const backgroundStops = backgroundGradient.querySelectorAll('stop');
 const grid = document.getElementById('map-grid');
 const mapEmpty = document.getElementById('map-empty');
 const starsLayer = document.getElementById('stars-layer');
@@ -45,6 +50,7 @@ const rulesModal = document.getElementById('rules-modal');
 const rulesCloseBtn = document.getElementById('rules-close');
 const mapRulesTitle = document.getElementById('map-rules-title');
 const mapRules = document.getElementById('map-rules');
+const narrowMap = window.matchMedia('(max-width: 768px)');
 
 function createSvgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -54,32 +60,62 @@ function createSvgEl(tag, attrs = {}) {
   return el;
 }
 
-function renderBackground({ viewBox: { width, height }, theme }) {
-  for (const rect of [background, grid]) {
-    rect.setAttribute('width', width);
-    rect.setAttribute('height', height);
-  }
+function renderBackground({ theme }) {
   backgroundStops[0].setAttribute('stop-color', theme.inner);
   backgroundStops[1].setAttribute('stop-color', theme.outer);
   guideMap.style.backgroundColor = theme.outer;
   grid.style.display = theme.grid ? '' : 'none';
+  fitBackground();
+}
+
+function fitBackground() {
+  const { viewBox: { width, height }, theme } = currentMap;
+  // Keep the original map's background frame and star positions.
+  const extend = currentMap !== maps[0];
+  let extraX = 0;
+  let extraY = 0;
+  if (extend) {
+    const { clientWidth, clientHeight } = guideMap;
+    const scale = Math.min(clientWidth / width, clientHeight / height);
+    if (scale > 0) {
+      // Convert the letterbox to map coordinates and cover fractional CSS pixels.
+      extraX = Math.max(0, (clientWidth / scale - width) / 2) + 1 / scale;
+      extraY = Math.max(0, (clientHeight / scale - height) / 2) + 1 / scale;
+    }
+  }
+
+  backgroundGradient.setAttribute('gradientUnits', extend ? 'userSpaceOnUse' : 'objectBoundingBox');
+  backgroundGradient.setAttribute('cx', extend ? '.5' : '50%');
+  backgroundGradient.setAttribute('cy', extend ? '.5' : '50%');
+  backgroundGradient.setAttribute('r', extend ? '.7' : '70%');
+  backgroundGradient.setAttribute('gradientTransform', extend ? `scale(${width} ${height})` : 'scale(1)');
+  for (const rect of [background, grid]) {
+    rect.setAttribute('x', -extraX);
+    rect.setAttribute('y', -extraY);
+    rect.setAttribute('width', width + 2 * extraX);
+    rect.setAttribute('height', height + 2 * extraY);
+  }
   starsLayer.replaceChildren();
   if (!theme.stars) return;
 
   // Use the same star positions as the original at 1200 × 720.
-  const count = 85;
-  for (let i = 0; i < count; i++) {
-    const x = (((i * 197 + 43) % 1180) + 10) * (width / 1200);
-    const y = (((i * 313 + 71) % 700) + 10) * (height / 720);
-    const r = (i % 3 === 0) ? 1.6 : 0.9;
-    starsLayer.appendChild(
-      createSvgEl('circle', {
-        cx: x,
-        cy: y,
-        r,
-        fill: i % 5 === 0 ? '#93c5fd' : '#e2e8f0'
-      })
-    );
+  const extraColumns = Math.ceil(extraX / width);
+  const extraRows = Math.ceil(extraY / height);
+  for (let row = -extraRows; row <= extraRows; row++) {
+    for (let column = -extraColumns; column <= extraColumns; column++) {
+      for (let i = 0; i < 85; i++) {
+        const x = column * width + (((i * 197 + 43) % 1180) + 10) * (width / 1200);
+        const y = row * height + (((i * 313 + 71) % 700) + 10) * (height / 720);
+        const r = (i % 3 === 0) ? 1.6 : 0.9;
+        if (x + r < -extraX || x - r > width + extraX || y + r < -extraY || y - r > height + extraY) continue;
+        starsLayer.appendChild(createSvgEl('circle', {
+          cx: x,
+          cy: y,
+          r,
+          fill: i % 5 === 0 ? '#93c5fd' : '#e2e8f0'
+        }));
+      }
+    }
   }
 }
 
@@ -123,7 +159,7 @@ const propPaths = {
   other: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7 M0 -3V1 M0 4V4.2'
 };
 
-// Surveillance and feature props, plus vent grates.
+// Surveillance, feature and vent props.
 function renderProps() {
   propsLayer.innerHTML = '';
 
@@ -232,8 +268,20 @@ function renderProps() {
     }
   }
 
-  // Vent grates (subtle floor grates)
+  const art = ventArt[currentMap.ventStyle];
   for (const vent of currentMap.vents) {
+    if (art) {
+      const g = createSvgEl('g', {
+        transform: `translate(${vent.x} ${vent.y})`,
+        'pointer-events': 'none'
+      });
+      g.append(...art.map(({ d, fill, stroke }) => createSvgEl('path', {
+        d, fill, stroke, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+      })));
+      propsLayer.appendChild(g);
+      continue;
+    }
+
     const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.65' });
     g.appendChild(createSvgEl('rect', {
       x: vent.x - 11,
@@ -555,7 +603,7 @@ function buildVentDialog(vent) {
     .map((v) => v.room)
     .join(' / ');
   const details = [
-    'インポスターのみ使用できます（通常クルーは使用不可）。',
+    'インポスターが使えます。クルーは、役職が有効な場合に「エンジニア」だけが使えます。',
     'ベント内に潜伏している間は姿が見えませんが、キルクールダウンは一時停止します。'
   ];
   if (currentMap.surveillance.some(({ kind }) => kind === 'admin')) {
@@ -615,10 +663,12 @@ function openDialog(data, targetEl, isPinned) {
   }
 
   dialogFooter.textContent = isPinned ? `📌 固定表示中 — ${data.footer}` : data.footer;
+  dialogTarget = targetEl;
+  dialogEl.classList.toggle('pinned', isPinned);
   dialogEl.classList.remove('hidden');
 
   dialogPreview.classList.remove('hidden');
-  startPreview(previewCanvas, data.item);
+  startPreview(previewCanvas, data.item, currentMap.ventStyle);
 
   positionDialog(targetEl);
 }
@@ -627,29 +677,48 @@ function positionDialog(targetEl) {
   const rect = targetEl.getBoundingClientRect();
   const dialogRect = dialogEl.getBoundingClientRect();
   const margin = 14;
+  const maxTop = window.innerHeight - dialogRect.height - 12;
+  const minTop = Math.min(topbar.getBoundingClientRect().bottom + 8, maxTop);
 
   let left = rect.right + margin;
+  let top = rect.top + rect.height / 2 - dialogRect.height / 2;
   if (left + dialogRect.width > window.innerWidth - 12) {
     left = rect.left - dialogRect.width - margin;
   }
   if (left < 12) {
     left = Math.max(12, (window.innerWidth - dialogRect.width) / 2);
+    if (narrowMap.matches) {
+      const below = rect.bottom + margin;
+      const above = rect.top - margin - dialogRect.height;
+      if (below <= maxTop) top = below;
+      else if (above >= minTop) top = above;
+    }
   }
 
-  let top = rect.top + rect.height / 2 - dialogRect.height / 2;
-  if (top + dialogRect.height > window.innerHeight - 12) {
-    top = window.innerHeight - dialogRect.height - 12;
-  }
-  const minTop = Math.min(topbar.getBoundingClientRect().bottom + 8, window.innerHeight - dialogRect.height - 12);
-  top = Math.max(top, minTop, 12);
+  top = Math.max(Math.min(top, maxTop), minTop, 12);
 
   dialogEl.style.left = `${Math.round(left)}px`;
   dialogEl.style.top = `${Math.round(top)}px`;
 }
 
 function closeDialog() {
+  dialogTarget = null;
   stopPreview();
   dialogEl.classList.add('hidden');
+}
+
+function updateDialogPosition() {
+  if (!dialogTarget) return;
+  const target = dialogTarget.getBoundingClientRect();
+  const viewport = mapScroll.getBoundingClientRect();
+  const right = viewport.left + mapScroll.clientWidth;
+  const bottom = viewport.top + mapScroll.clientHeight;
+  if (target.right <= viewport.left || target.left >= right ||
+      target.bottom <= viewport.top || target.top >= bottom) {
+    unpinAndClose();
+    return;
+  }
+  positionDialog(dialogTarget);
 }
 
 function clearSelectedHighlight() {
@@ -724,9 +793,13 @@ function setMap(map) {
   document.title = `Among Us マップガイド - ${map.name}`;
   guideMap.setAttribute('aria-label', `${map.name} マップ`);
   guideMap.setAttribute('viewBox', `0 0 ${map.viewBox.width} ${map.viewBox.height}`);
+  mapWrapper.style.setProperty('--map-ratio', `${map.viewBox.width} / ${map.viewBox.height}`);
+  mapScroll.scrollLeft = 0;
+  mapScroll.scrollTop = 0;
   mapEmpty.hidden = [
     ...Object.values(map.geometry), map.tasks, map.sabotages, map.surveillance, map.features, map.vents
   ].some(items => items.length > 0);
+  mapWrapper.classList.toggle('empty', !mapEmpty.hidden);
 
   renderBackground(map);
   renderGeometry(map.geometry);
@@ -786,6 +859,8 @@ guideMap.addEventListener('click', () => {
 });
 
 window.addEventListener('hashchange', () => setMap(mapFromHash()));
+window.addEventListener('resize', updateDialogPosition);
+mapScroll.addEventListener('scroll', updateDialogPosition);
 
 rulesBtn.addEventListener('click', () => rulesModal.classList.remove('hidden'));
 rulesCloseBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
@@ -803,3 +878,4 @@ document.addEventListener('keydown', (e) => {
 // Initialize
 renderMapPicker();
 setMap(mapFromHash());
+new ResizeObserver(() => fitBackground()).observe(guideMap);

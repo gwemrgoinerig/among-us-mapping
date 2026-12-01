@@ -65,67 +65,67 @@
   </header>
 
   <main class="map-stage">
-    <div class="map-wrapper" id="map-wrapper">
-      <svg
-        id="guide-map"
-        viewBox="0 0 1200 720"
-        preserveAspectRatio="xMidYMid meet"
-        role="group"
-        aria-label="The Skeld マップ"
-      >
-        <defs>
-          <radialGradient id="space-bg" cx="50%" cy="50%" r="70%">
-            <stop offset="0%" stop-color="#11192e" />
-            <stop offset="100%" stop-color="#050811" />
-          </radialGradient>
-          <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <pattern id="grid-pattern" width="30" height="30" patternUnits="userSpaceOnUse">
-            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(148, 163, 184, 0.06)" stroke-width="1" />
-          </pattern>
-        </defs>
+    <div class="map-scroll" id="map-scroll" role="region" aria-label="マップの表示範囲" tabindex="0">
+      <div class="map-wrapper" id="map-wrapper">
+        <svg
+          id="guide-map"
+          viewBox="0 0 1200 720"
+          preserveAspectRatio="xMidYMid meet"
+          role="group"
+          aria-label="The Skeld マップ"
+        >
+          <defs>
+            <radialGradient id="space-bg" cx="50%" cy="50%" r="70%">
+              <stop offset="0%" stop-color="#11192e" />
+              <stop offset="100%" stop-color="#050811" />
+            </radialGradient>
+            <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <pattern id="grid-pattern" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(148, 163, 184, 0.06)" stroke-width="1" />
+            </pattern>
+          </defs>
 
-        <!-- Space Background & Stars -->
-        <rect id="map-background" fill="url(#space-bg)" />
-        <rect id="map-grid" fill="url(#grid-pattern)" />
-        <g id="stars-layer" opacity="0.55"></g>
+          <!-- Space Background & Stars -->
+          <rect id="map-background" fill="url(#space-bg)" />
+          <rect id="map-grid" fill="url(#grid-pattern)" />
+          <g id="stars-layer" opacity="0.55"></g>
 
-        <!-- Ship Hull / Corridors Layer -->
-        <g id="corridors-layer"></g>
+          <!-- Ship Hull / Corridors Layer -->
+          <g id="corridors-layer"></g>
 
-        <!-- Rooms Layer -->
-        <g id="rooms-layer"></g>
+          <!-- Rooms Layer -->
+          <g id="rooms-layer"></g>
 
-        <!-- Subtle Map Props (Cameras, Admin Table, Vents) -->
-        <g id="props-layer"></g>
+          <!-- Subtle Map Props (Cameras, Admin Table, Vents) -->
+          <g id="props-layer"></g>
 
-        <!-- Vent Connection Lines (shown when hovering/selecting a vent in Impostor mode) -->
-        <g id="vent-links-layer"></g>
+          <!-- Vent Connection Lines (shown when hovering/selecting a vent in Impostor mode) -->
+          <g id="vent-links-layer"></g>
 
-        <!-- Transparent Hotspots (Cameras, Admin, Vents) -->
-        <g id="hotspots-layer"></g>
+          <!-- Transparent Hotspots (Cameras, Admin, Vents) -->
+          <g id="hotspots-layer"></g>
 
-        <!-- Visible Icons Layer (Tasks or Sabotages) -->
-        <g id="icons-layer"></g>
-      </svg>
+          <!-- Visible Icons Layer (Tasks or Sabotages) -->
+          <g id="icons-layer"></g>
+        </svg>
 
-      <p class="map-empty" id="map-empty" role="status" hidden>このマップのデータは準備中です</p>
-
-      <!-- Bottom-left Map Legend -->
-      <div class="map-legend" id="map-legend"></div>
+        <p class="map-empty" id="map-empty" role="status" hidden>このマップのデータは準備中です</p>
+      </div>
     </div>
+    <div class="map-legend" id="map-legend"></div>
 
     <!-- Floating Detail Dialog / Popover -->
     <aside
@@ -165,6 +165,7 @@
               <li>マップ各地の「タスク」をこなして右上のゲージを満たそう。</li>
               <li>「ビジュアルタスク」は他の人に作業姿が見えるため、無実の証明になる。</li>
               <li>致命的サボタージュが起きたら最優先で解除しよう。</li>
+              <li>クルーでは役職「エンジニア」だけがベントを使える。</li>
             </ul>
           </div>
           <div class="rule-card imp-card">

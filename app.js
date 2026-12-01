@@ -13,6 +13,7 @@ let detailFocusOrigin = null;
 let currentMap;
 let ventsById;
 let ventComponents;
+let dialogGroups;
 
 // DOM Elements
 const tabCrew = document.getElementById('tab-crewmate');
@@ -35,13 +36,14 @@ const roomsLayer = document.getElementById('rooms-layer');
 const propsLayer = document.getElementById('props-layer');
 const ventLinksLayer = document.getElementById('vent-links-layer');
 const hotspotsLayer = document.getElementById('hotspots-layer');
+const dialogLocationLayer = document.getElementById('dialog-location-layer');
 const iconsLayer = document.getElementById('icons-layer');
 const legendEl = document.getElementById('map-legend');
 
 const dialogEl = document.getElementById('detail-dialog');
-const dialogBadges = document.getElementById('dialog-badges');
+const dialogMarker = document.getElementById('dialog-marker');
 const dialogTitle = document.getElementById('dialog-title');
-const dialogSubtitle = document.getElementById('dialog-subtitle');
+const dialogChips = document.getElementById('dialog-chips');
 const dialogPreview = document.getElementById('dialog-preview');
 const previewCanvas = document.getElementById('preview-canvas');
 const dialogBody = document.getElementById('dialog-body');
@@ -524,13 +526,13 @@ function renderIcons() {
 function attachInteractiveEvents(el, id, getDialogData) {
   const isVent = ventsById.has(id);
   el.addEventListener('mouseenter', () => {
-    if (pinnedId || rulesModal.open) return;
+    if (pinnedId || rulesModal.open || dialogTarget === el) return;
     if (isVent) renderAllVentLinks(id);
     openDialog(getDialogData(), el, false);
   });
 
   el.addEventListener('mouseleave', () => {
-    if (pinnedId) return;
+    if (pinnedId || dialogTarget !== el) return;
     if (isVent) clearVentLinksIfUnpinned();
     closeDialog();
   });
@@ -563,42 +565,74 @@ function attachInteractiveEvents(el, id, getDialogData) {
   });
 }
 
-// Dialog Content Builders
+function indexDialogGroups({ tasks, sabotages }) {
+  const byId = new Map();
+  const nonDoorSabotages = sabotages.filter(item => !item.isDoor);
+  for (const [items, groupName] of [
+    [tasks, item => item.enName],
+    [nonDoorSabotages, item => item.enName.replace(/\s+\([^()]+\)$/, '')]
+  ]) {
+    const byName = new Map();
+    for (const item of items) {
+      const name = groupName(item);
+      if (!byName.has(name)) byName.set(name, []);
+      byName.get(name).push(item);
+    }
+    for (const locations of byName.values()) {
+      if (locations.length < 2) continue;
+      for (const item of locations) byId.set(item.id, locations);
+    }
+  }
+  return byId;
+}
+
 function buildTaskDialog(task) {
-  const badges = [
-    { text: task.type, cls: task.type === '共通タスク' ? 'badge-common' : 'badge-crew' }
+  const chips = [
+    { icon: 'map-pin', text: `場所 ${task.room}` },
+    { icon: 'list-check', text: task.type, tone: task.type === '共通タスク' ? 'common' : 'crew' }
   ];
   if (task.visual) {
-    badges.push({ text: 'ビジュアルタスク（可視）', cls: 'badge-visual' });
+    chips.push({ icon: 'user-scan', text: 'ビジュアルタスク（可視）', tone: 'visual' });
   }
 
   return {
-    badges,
+    kind: 'task',
+    chips,
     item: task,
+    locations: dialogGroups.get(task.id),
+    groupLabel: '同じタスク',
     title: `${task.name}（${task.enName}）`,
-    subtitle: `場所: ${task.room}`,
     sections: [
-      { label: 'やり方', text: task.description },
-      { label: 'ポイント', text: task.tip }
+      { label: 'やり方', icon: 'tools', text: task.description },
+      { label: 'ポイント', icon: 'messages', text: task.tip }
     ],
     footer: 'クリックで固定 / もう一度クリックまたは×で閉じる'
   };
 }
 
 function buildSabotageDialog(sab) {
-  const badges = [
-    { text: sab.category, cls: sab.critical ? 'badge-critical' : 'badge-imp' }
+  const locations = dialogGroups.get(sab.id);
+  const tone = sab.critical ? 'critical' : 'imp';
+  const category = sab.critical && sab.timer ? sab.category.replace(`（${sab.timer}秒）`, '') : sab.category;
+  const chips = [
+    { icon: 'map-pin', text: `場所 ${sab.room}` },
+    { icon: sab.critical ? 'flame' : 'alert-triangle', text: category, tone }
   ];
+  if (sab.critical && sab.timer) {
+    chips.push({ icon: 'stopwatch', text: `制限 ${sab.timer} 秒`, tone });
+  }
 
   return {
-    badges,
+    kind: 'sabotage',
+    chips,
     item: sab,
+    locations,
+    groupLabel: '解除の場所',
     title: `${sab.name}（${sab.enName}）`,
-    subtitle: `対象エリア: ${sab.room}`,
     sections: [
-      { label: '妨害の効果', text: sab.effect },
-      { label: '解除場所・方法', text: sab.howToFix },
-      { label: '使いどころのコツ', text: sab.tip }
+      { label: '妨害の効果', icon: 'alert-triangle', text: sab.effect },
+      { label: '解除場所と方法', icon: 'tools', text: sab.howToFix, locations },
+      { label: '使いどころのコツ', icon: 'messages', text: sab.tip }
     ],
     footer: 'クリックで固定 / もう一度クリックまたは×で閉じる'
   };
@@ -606,13 +640,16 @@ function buildSabotageDialog(sab) {
 
 function buildHotspotDialog(item, isFeature) {
   return {
-    badges: [{ text: item.badge, cls: 'badge-common' }],
+    kind: 'equipment',
+    chips: [
+      { icon: isFeature ? 'tools' : 'device-cctv', text: item.badge, tone: 'common' },
+      { icon: 'circle-dot', text: item.subtitle }
+    ],
     item,
     title: item.title,
-    subtitle: item.subtitle,
     sections: [
-      { label: '仕様', text: item.description },
-      { label: 'ポイント・注意点', list: item.details }
+      { label: '仕様', icon: 'list-check', text: item.description },
+      { label: 'ポイント・注意点', icon: 'alert-triangle', list: item.details }
     ],
     footer: isFeature
       ? '※ マップの仕掛けはクルー・インポスター共通で確認できます'
@@ -622,9 +659,13 @@ function buildHotspotDialog(item, isFeature) {
 
 function buildVentDialog(vent) {
   const network = currentMap.ventNetworks?.find((entry) => entry.ventIds.includes(vent.id));
-  const peers = currentMap.vents.filter((v) => vent.connects.includes(v.id))
-    .map((v) => v.room)
-    .join(' / ');
+  const peers = currentMap.vents.filter(v => vent.connects.includes(v.id));
+  const chips = [
+    { icon: 'map-pin', text: `場所 ${vent.room}` },
+    { icon: 'arrow-right', text: `直接の行き先 ${peers.length} か所`, tone: 'imp' }
+  ];
+  if (network) chips.push({ icon: 'circle-dot', text: `接続グループ ${network.label}` });
+
   const details = [
     'インポスターが使えます。クルーは、役職が有効な試合の「エンジニア」だけが使えます（通信妨害の間は使えません）。',
     'ベント内に潜伏している間は姿が見えませんが、キルクールダウンは一時停止します。'
@@ -634,82 +675,203 @@ function buildVentDialog(vent) {
   }
 
   return {
-    badges: [{ text: 'ベント（通気口）', cls: 'badge-imp' }],
+    kind: 'vent',
+    chips,
     item: { preview: 'vent', ...vent },
     title: `${vent.room}のベント`,
-    subtitle: network ? `接続グループ: ${network.label}` : 'ベント（通気口）',
     sections: [
-      { label: '移動先', text: peers ? `${peers} へ瞬間移動できます（マップ上の点線で表示中）。` : '接続先はありません。' },
-      { label: 'ベントの仕様', list: details }
+      {
+        label: '直接の行き先',
+        icon: 'arrow-right',
+        destinations: peers,
+        text: peers.length ? '' : '接続先はありません。'
+      },
+      { label: 'ベントの仕様', icon: 'list-check', list: details }
     ],
     footer: 'クリックで固定 / 他の場所をクリックで閉じる'
   };
 }
 
+const dialogBrackets = { '「': '」', '『': '』', '（': '）', '(': ')', '【': '】', '[': ']' };
+
+function splitDialogSentences(text) {
+  const sentences = [];
+  const closers = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === closers.at(-1)) closers.pop();
+    else if (dialogBrackets[char]) closers.push(dialogBrackets[char]);
+    else if (char === '。' && closers.length === 0) {
+      sentences.push(text.slice(start, i + 1).trim());
+      start = i + 1;
+    }
+  }
+  const remainder = text.slice(start).trim();
+  if (remainder) sentences.push(remainder);
+  return sentences;
+}
+
+function createDialogIcon(name) {
+  const icon = document.createElement('span');
+  icon.className = 'rules-icon dialog-icon';
+  icon.dataset.icon = name;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
+function createDialogChip({ icon, text, tone = 'neutral' }) {
+  const chip = document.createElement('li');
+  chip.className = 'dialog-chip';
+  chip.dataset.tone = tone;
+  const label = document.createElement('span');
+  label.textContent = text;
+  chip.append(createDialogIcon(icon), label);
+  return chip;
+}
+
+function renderDialogSection(section, itemId) {
+  const wrap = document.createElement('section');
+  wrap.className = 'dialog-section';
+  const heading = document.createElement('h3');
+  heading.className = 'dialog-section-label';
+  const label = document.createElement('span');
+  label.textContent = section.label;
+  heading.append(createDialogIcon(section.icon), label);
+  wrap.appendChild(heading);
+
+  if (section.locations) {
+    const list = document.createElement('ul');
+    list.className = 'dialog-locations';
+    list.setAttribute('role', 'list');
+    const roomCounts = new Map();
+    for (const { room } of section.locations) {
+      roomCounts.set(room, (roomCounts.get(room) ?? 0) + 1);
+    }
+    for (const location of section.locations) {
+      const row = document.createElement('li');
+      const room = document.createElement('span');
+      room.textContent = location.room;
+      if (roomCounts.get(location.room) > 1) {
+        const qualifier = location.name.match(/[（(]([^（）()]+)[）)]$/)?.[1] ?? location.name;
+        room.textContent += ` · ${qualifier}`;
+      }
+      row.append(createDialogIcon('map-pin'), room);
+      if (location.id === itemId) {
+        const here = document.createElement('span');
+        here.className = 'dialog-location-here';
+        here.textContent = 'ここ';
+        row.appendChild(here);
+      }
+      list.appendChild(row);
+    }
+    wrap.appendChild(list);
+  }
+
+  if (section.destinations?.length) {
+    const list = document.createElement('ul');
+    list.className = 'dialog-chips dialog-destinations';
+    list.setAttribute('role', 'list');
+    list.append(...section.destinations.map(item => createDialogChip({ icon: 'arrow-right', text: item.room, tone: 'imp' })));
+    wrap.appendChild(list);
+  }
+
+  const sentences = section.list ? section.list.flatMap(splitDialogSentences) : splitDialogSentences(section.text ?? '');
+  if (section.list || sentences.length > 1) {
+    const list = document.createElement('ul');
+    list.className = 'dialog-section-list';
+    for (const sentence of sentences) {
+      const line = document.createElement('li');
+      line.textContent = sentence;
+      list.appendChild(line);
+    }
+    wrap.appendChild(list);
+  } else if (sentences.length) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = sentences[0];
+    wrap.appendChild(paragraph);
+  }
+  return wrap;
+}
+
+function renderDialogMarker({ kind, item }) {
+  const center = { x: 0, y: 0 };
+  if (kind === 'equipment') {
+    dialogMarker.replaceChildren(createEquipmentProp(item, 0, 0));
+  } else if (kind === 'vent') {
+    dialogMarker.replaceChildren(createVentProp(center, currentMap.ventStyle));
+  } else {
+    dialogMarker.replaceChildren(createMapIcon({ ...item, ...center }, kind === 'task'));
+  }
+}
+
+function renderDialogLocations(data, isPinned) {
+  const locations = isPinned ? data.locations ?? [] : [];
+  dialogLocationLayer.replaceChildren(...locations.map(item => createSvgEl('circle', {
+    cx: item.x,
+    cy: item.y,
+    r: 22,
+    class: `dialog-map-ring dialog-map-ring-${data.kind}`,
+    'data-origin': String(item.id === data.item.id)
+  })));
+}
+
 // Open & Position Dialog
 function openDialog(data, targetEl, isPinned) {
-  dialogBadges.innerHTML = '';
-  for (const b of data.badges) {
-    const span = document.createElement('span');
-    span.className = `badge ${b.cls}`;
-    span.textContent = b.text;
-    dialogBadges.appendChild(span);
-  }
-
+  dialogEl.dataset.kind = data.kind;
   dialogTitle.textContent = data.title;
-  dialogSubtitle.textContent = data.subtitle;
-
-  dialogBody.innerHTML = '';
-  for (const sec of data.sections) {
-    const wrap = document.createElement('div');
-    const label = document.createElement('div');
-    label.className = 'dialog-section-label';
-    label.textContent = sec.label;
-    wrap.appendChild(label);
-
-    if (sec.text) {
-      const p = document.createElement('p');
-      p.textContent = sec.text;
-      wrap.appendChild(p);
-    }
-    if (sec.list) {
-      const ul = document.createElement('ul');
-      ul.style.paddingLeft = '16px';
-      for (const liText of sec.list) {
-        const li = document.createElement('li');
-        li.textContent = liText;
-        ul.appendChild(li);
-      }
-      wrap.appendChild(ul);
-    }
-    dialogBody.appendChild(wrap);
+  renderDialogMarker(data);
+  dialogChips.replaceChildren(...data.chips.map(createDialogChip));
+  if (data.locations) {
+    const group = `${data.groupLabel}：地図上に ${data.locations.length} か所`;
+    dialogChips.appendChild(createDialogChip({
+      icon: 'map-pin',
+      text: isPinned ? `${group} · 地図で強調中` : group,
+      tone: isPinned ? 'highlight' : 'neutral'
+    }));
   }
 
+  dialogBody.replaceChildren(...data.sections.map(section => renderDialogSection(section, data.item.id)));
+  renderDialogLocations(data, isPinned);
   dialogFooter.textContent = isPinned ? `📌 固定表示中 — ${data.footer}` : data.footer;
   dialogTarget = targetEl;
   dialogEl.classList.toggle('pinned', isPinned);
   dialogEl.classList.remove('hidden');
   dialogEl.scrollTop = 0;
 
-  dialogPreview.classList.remove('hidden');
-  startPreview(previewCanvas, data.item, currentMap.ventStyle);
-
+  const hasPreview = startPreview(previewCanvas, data.item, currentMap.ventStyle);
+  dialogPreview.classList.toggle('hidden', !hasPreview);
   positionDialog(targetEl);
-  if (isPinned && narrowMap.matches) revealSheetTarget(targetEl);
+  if (isPinned && narrowMap.matches) revealMapTarget(targetEl);
 }
 
 function positionDialog(targetEl) {
-  if (pinnedId && narrowMap.matches) {
+  const scrollTop = dialogEl.scrollTop;
+  dialogEl.style.width = '';
+  dialogEl.style.maxHeight = '';
+  dialogEl.classList.remove('hover-overflow');
+  if (narrowMap.matches && pinnedId) {
     dialogEl.style.left = '';
     dialogEl.style.top = '';
-    return;
+  } else {
+    const topEdge = Math.ceil(topbar.getBoundingClientRect().bottom + 8);
+    const bottomEdge = window.innerHeight - 12;
+    dialogEl.style.maxHeight = `${Math.max(0, bottomEdge - topEdge)}px`;
+    const target = targetEl.getBoundingClientRect();
+    if (narrowMap.matches) positionNarrowHover(target, topEdge, bottomEdge);
+    else positionWideDialog(target, topEdge, bottomEdge);
   }
+  if (pinnedId) {
+    dialogEl.scrollTop = scrollTop;
+  } else if (dialogEl.scrollHeight > dialogEl.clientHeight) {
+    dialogEl.classList.add('hover-overflow');
+  }
+}
 
-  const rect = targetEl.getBoundingClientRect();
+function positionNarrowHover(rect, topEdge, bottomEdge) {
   const dialogRect = dialogEl.getBoundingClientRect();
   const margin = 14;
-  const maxTop = window.innerHeight - dialogRect.height - 12;
-  const minTop = Math.min(topbar.getBoundingClientRect().bottom + 8, maxTop);
+  const maxTop = Math.floor(bottomEdge - dialogRect.height);
 
   let left = rect.right + margin;
   let top = rect.top + rect.height / 2 - dialogRect.height / 2;
@@ -718,18 +880,83 @@ function positionDialog(targetEl) {
   }
   if (left < 12) {
     left = Math.max(12, (window.innerWidth - dialogRect.width) / 2);
-    if (narrowMap.matches) {
-      const below = rect.bottom + margin;
-      const above = rect.top - margin - dialogRect.height;
-      if (below <= maxTop) top = below;
-      else if (above >= minTop) top = above;
-    }
+    const below = rect.bottom + margin;
+    const above = rect.top - margin - dialogRect.height;
+    if (below <= maxTop) top = below;
+    else if (above >= topEdge) top = above;
   }
 
-  top = Math.max(Math.min(top, maxTop), minTop, 12);
+  top = Math.max(topEdge, Math.min(top, maxTop));
 
   dialogEl.style.left = `${Math.round(left)}px`;
   dialogEl.style.top = `${Math.round(top)}px`;
+}
+
+function positionWideDialog(target, topEdge, bottomEdge) {
+  const gutter = 12;
+  const rightEdge = window.innerWidth - gutter;
+  const compareRings = pinnedId && dialogLocationLayer.childElementCount > 0;
+  let positions = candidatePositions(14);
+  if (!positions.length) positions = candidatePositions(0);
+
+  if (!positions.length) return;
+  let best = positions[0];
+  if (compareRings && positions.length > 1) {
+    const rings = Array.from(dialogLocationLayer.children, ring => ring.getBoundingClientRect());
+    const coveredRings = ({ left, top, width, height }) => {
+      return rings.filter(ring => left < ring.right && left + width > ring.left &&
+        top < ring.bottom && top + height > ring.top).length;
+    };
+    let fewest = coveredRings(best);
+    for (const position of positions.slice(1)) {
+      const covered = coveredRings(position);
+      if (covered < fewest) {
+        best = position;
+        fewest = covered;
+      }
+    }
+  }
+  dialogEl.style.width = best.widthStyle;
+  if (best.maxHeight !== undefined) dialogEl.style.maxHeight = `${best.maxHeight}px`;
+  dialogEl.style.left = `${best.left}px`;
+  dialogEl.style.top = `${best.top}px`;
+
+  function candidatePositions(gap) {
+    const wide = measurePositions('', gap);
+    if (!compareRings && wide.sides.length) return wide.sides;
+    const compact = measurePositions('340px', gap);
+    if (!compareRings) return [...compact.sides, ...compact.vertical, ...compact.clipped];
+
+    // Compare complete placements before shortening the panel for a vertical gap.
+    const complete = [...wide.sides, ...wide.vertical, ...compact.sides, ...compact.vertical];
+    return complete.length ? complete : [...wide.clipped, ...compact.clipped];
+  }
+
+  function measurePositions(widthStyle, gap) {
+    dialogEl.style.width = widthStyle;
+    const { width, height } = dialogEl.getBoundingClientRect();
+    const size = { widthStyle, width, height };
+    const centered = target.top + (target.height - height) / 2;
+    const top = Math.max(topEdge, Math.min(Math.round(centered), Math.floor(bottomEdge - height)));
+    const right = Math.ceil(target.right + gap);
+    const left = Math.floor(target.left - gap - width);
+    const sides = [right, left].filter(x => x >= gutter && x + width <= rightEdge)
+      .map(left => ({ ...size, left, top }));
+
+    const verticalLeft = Math.round(Math.max(gutter, Math.min(target.left + (target.width - width) / 2, rightEdge - width)));
+    const below = Math.ceil(Math.max(topEdge, target.bottom + gap));
+    const above = Math.floor(Math.min(bottomEdge, target.top - gap));
+    const candidates = [
+      { top: below, maxHeight: bottomEdge - below },
+      { top: Math.max(topEdge, above - Math.ceil(height)), maxHeight: above - topEdge }
+    ].filter(({ maxHeight }) => maxHeight >= 32)
+      .map(({ top, maxHeight }) => ({ ...size, left: verticalLeft, top, maxHeight, height: Math.min(height, maxHeight) }));
+    return {
+      sides,
+      vertical: candidates.filter(position => position.maxHeight >= height),
+      clipped: candidates.filter(position => position.maxHeight < height).sort((a, b) => b.maxHeight - a.maxHeight)
+    };
+  }
 }
 
 function closeDialog(restoreFocus = true) {
@@ -737,8 +964,13 @@ function closeDialog(restoreFocus = true) {
   detailFocusOrigin = null;
   dialogTarget = null;
   stopPreview();
+  dialogLocationLayer.replaceChildren();
+  dialogEl.classList.remove('hover-overflow');
   dialogEl.classList.add('hidden');
-  if (restoreFocus && origin?.isConnected) origin.focus({ preventScroll: true });
+  if (restoreFocus && origin?.isConnected) {
+    revealMapTarget(origin);
+    origin.focus({ preventScroll: true });
+  }
 }
 
 function mapViewport() {
@@ -746,7 +978,7 @@ function mapViewport() {
   return { left, top, right: left + mapScroll.clientWidth, bottom: top + mapScroll.clientHeight };
 }
 
-function revealSheetTarget(targetEl) {
+function revealMapTarget(targetEl) {
   const target = targetEl.getBoundingClientRect();
   const viewport = mapViewport();
   if (target.left < viewport.left) mapScroll.scrollLeft += target.left - viewport.left;
@@ -757,6 +989,10 @@ function revealSheetTarget(targetEl) {
 
 function updateDialogPosition() {
   if (!dialogTarget) return;
+  if (pinnedId && narrowMap.matches) {
+    positionDialog(dialogTarget);
+    return;
+  }
   const target = dialogTarget.getBoundingClientRect();
   const viewport = mapViewport();
   if (target.right <= viewport.left || target.left >= viewport.right ||
@@ -1011,6 +1247,7 @@ function setMap(map) {
   currentMap = map;
   ventsById = new Map(map.vents.map(vent => [vent.id, vent]));
   ventComponents = buildVentComponents(map.vents);
+  dialogGroups = indexDialogGroups(map);
 
   for (const button of mapPicker.children) {
     button.setAttribute('aria-pressed', String(button.dataset.map === map.id));
@@ -1103,9 +1340,12 @@ guideMap.addEventListener('click', () => {
 });
 
 window.addEventListener('hashchange', () => setMap(mapFromHash()));
-window.addEventListener('resize', () => {
-  if (pinnedId && narrowMap.matches) revealSheetTarget(dialogTarget);
-  updateDialogPosition();
+window.addEventListener('resize', updateDialogPosition);
+narrowMap.addEventListener('change', ({ matches }) => {
+  if (matches && pinnedId) {
+    positionDialog(dialogTarget);
+    revealMapTarget(dialogTarget);
+  }
 });
 mapScroll.addEventListener('scroll', updateDialogPosition);
 

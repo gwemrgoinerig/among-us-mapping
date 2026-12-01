@@ -2,8 +2,7 @@
 
 import { ventArt } from './vent-art.js';
 
-let rafId = null;
-let startTime = 0;
+let stopActivePreview;
 
 export const previewTypes = new Set([
   'card', 'wiring', 'garbage', 'transfer', 'asteroids', 'chart', 'steering',
@@ -57,44 +56,69 @@ function resolvePreviewType({ id, preview, kind, critical, timer }) {
 
 export function startPreview(canvas, item, ventStyle) {
   stopPreview();
+  const type = resolvePreviewType(item);
+  if (type === 'generic') return false;
+
   const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
   const w = canvas.width;
   const h = canvas.height;
-  const type = resolvePreviewType(item);
   const ventPaths = type === 'vent'
     ? ventArt[ventStyle]?.map(({ d, ...paint }) => ({ ...paint, path: new Path2D(d) }))
     : undefined;
-  startTime = performance.now();
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frameId = null;
+  let startTime;
 
-  const render = (now) => {
-    // 4-second seamless loop. The first frame can be stamped slightly before startTime; never go below zero.
-    const t = (Math.max(0, now - startTime) / 1000) % 4;
-    const p = t / 4; // 0..1
-
+  function drawFrame(t, badge) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#090d16';
     ctx.fillRect(0, 0, w, h);
 
-    drawScene(ctx, w, h, type, t, p, item, ventPaths);
+    drawScene(ctx, w, h, type, t, t / 4, item, ventPaths);
 
-    // Subtle "LIVE PREVIEW" badge
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
     ctx.fillRect(6, 6, 78, 16);
     ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 9px sans-serif';
-    ctx.fillText('▶ DEMO PLAY', 12, 17);
+    ctx.fillText(badge, 12, 17);
+  }
 
-    rafId = requestAnimationFrame(render);
+  function render(now) {
+    // 4-second seamless loop. The first frame can be stamped slightly before startTime; never go below zero.
+    const t = (Math.max(0, now - startTime) / 1000) % 4;
+    drawFrame(t, '▶ DEMO PLAY');
+    frameId = requestAnimationFrame(render);
+  }
+
+  function cancelFrame() {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+  }
+
+  function updatePlayback() {
+    cancelFrame();
+    if (motion.matches) {
+      const stillTime = { critical: 0, sabLights: 1.4, asteroids: 2.2 }[type] ?? 2.6;
+      drawFrame(stillTime, 'DEMO STILL');
+      return;
+    }
+    startTime = performance.now();
+    frameId = requestAnimationFrame(render);
+  }
+
+  motion.addEventListener('change', updatePlayback);
+  stopActivePreview = () => {
+    cancelFrame();
+    motion.removeEventListener('change', updatePlayback);
   };
-
-  rafId = requestAnimationFrame(render);
+  updatePlayback();
+  return true;
 }
 
 export function stopPreview() {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  }
+  stopActivePreview?.();
+  stopActivePreview = undefined;
 }
 
 function drawSlidingDoor(ctx, x, opening) {
@@ -1164,32 +1188,6 @@ function drawScene(ctx, w, h, type, t, p, item, ventPaths) {
         const y = 33 + (99 - i * 10 - 33) * slide;
         ctx.fillRect(119, y, 70, 9);
       }
-      break;
-    }
-
-    case 'generic': {
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 32px sans-serif';
-      ctx.fillText(item.glyph ?? '◆', w / 2, 72, w - 32);
-      const name = item.enName ?? item.subtitle ?? item.title ?? '';
-      ctx.font = '11px sans-serif';
-      ctx.fillStyle = '#cbd5e1';
-      let label = name;
-      if (ctx.measureText(label).width > w - 32) {
-        const characters = [...label];
-        do {
-          characters.pop();
-          label = characters.join('') + '…';
-        } while (characters.length && ctx.measureText(label).width > w - 32);
-      }
-      ctx.fillText(label, w / 2, 91, w - 32);
-      ctx.restore();
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(64, 102, 180, 10);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(64, 102, p * 180, 10);
       break;
     }
   }

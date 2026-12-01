@@ -127,6 +127,8 @@
           <!-- Transparent Hotspots (Cameras, Admin, Vents) -->
           <g id="hotspots-layer"></g>
 
+          <g id="dialog-location-layer" aria-hidden="true" pointer-events="none"></g>
+
           <!-- Visible Icons Layer (Tasks or Sabotages) -->
           <g id="icons-layer"></g>
         </svg>
@@ -144,17 +146,22 @@
       aria-live="polite"
       aria-labelledby="dialog-title"
     >
-      <div class="dialog-header">
-        <div class="dialog-badges" id="dialog-badges"></div>
-        <button id="dialog-close" class="dialog-close" type="button" aria-label="閉じる">×</button>
+      <div class="dialog-content">
+        <div class="dialog-header">
+          <svg class="dialog-marker" id="dialog-marker" viewBox="-28 -22 56 44" aria-hidden="true"></svg>
+          <h2 id="dialog-title" class="dialog-title"></h2>
+          <button id="dialog-close" class="dialog-close" type="button" aria-label="閉じる">×</button>
+        </div>
+        <ul class="dialog-chips" id="dialog-chips" role="list"></ul>
+        <div id="dialog-preview" class="dialog-preview hidden">
+          <canvas id="preview-canvas" width="308" height="132" aria-hidden="true"></canvas>
+        </div>
+        <div id="dialog-body" class="dialog-body"></div>
       </div>
-      <h2 id="dialog-title" class="dialog-title"></h2>
-      <p id="dialog-subtitle" class="dialog-subtitle"></p>
-      <div id="dialog-preview" class="dialog-preview hidden">
-        <canvas id="preview-canvas" width="308" height="132"></canvas>
+      <div class="dialog-footer">
+        <span id="dialog-footer"></span>
+        <span class="dialog-overflow-note">続きは目印をクリックして固定すると読めます。</span>
       </div>
-      <div id="dialog-body" class="dialog-body"></div>
-      <div id="dialog-footer" class="dialog-footer"></div>
     </aside>
   </main>
 

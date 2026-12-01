@@ -9,7 +9,7 @@ const geometry = {
     { shape: 'path', d: 'M 231 271 H 156 Q 123 271 123 302 L 106 444 H 136 L 154 306 Q 154 301 163 301 H 231 Z' },
     { shape: 'path', d: 'M 228 323 H 193 L 162 369 V 440 H 189 V 376 L 212 350 H 228 Z' },
     { shape: 'path', d: 'M 278 375 H 312 L 310 416 L 280 479 H 251 L 282 412 Z' },
-    // 海岸路とジャングルの道はキッチンの北口の手前で合流する。桟橋へはキッチンを経由する
+    // 海岸路とジャングルの道はキッチンの屋外側の入口の手前で合流する。桟橋へはキッチンを経由する
     { shape: 'path', d: 'M 199 563 H 260 L 275 603 L 264 690 H 231 L 238 624 L 208 628 Z' },
     { shape: 'path', d: 'M 147 675 H 174 Q 193 675 203 695 L 215 718 H 247 V 749 H 199 L 175 709 H 147 Z' },
     { shape: 'path', d: 'M 249 585 L 305 547 L 374 528 L 410 498 L 458 523 L 392 562 L 325 571 L 262 625 Z' },
@@ -43,9 +43,9 @@ const geometry = {
     // ビーチの主区画と、屋外操作点を含む海岸路・保管庫下のくぼみ
     { id: 'beach', name: 'ビーチ', enName: 'Beach', shape: 'path',
       d: [
-        'M 398 347 L 408 322 H 381 V 274 H 416 Q 438 276 449 302 L 461 326 L 482 318 L 498 281 L 635 266 L 658 304 L 629 333 L 567 342 L 627 345 L 665 381 L 641 425 L 550 435 L 532 476 L 547 510 L 544 556 L 506 575 L 464 606 L 429 578 L 423 538 L 397 486 L 382 414 Z',
+        'M 398 347 L 408 322 H 381 V 274 H 416 L 426 277 L 435 282 L 443 291 L 449 302 L 461 326 L 482 318 L 498 281 L 635 266 L 658 304 L 629 333 L 567 342 L 627 345 L 665 381 L 641 425 L 550 435 L 532 476 L 547 510 L 544 556 L 506 575 L 464 606 L 429 578 L 423 538 L 397 486 L 382 414 Z',
         'M 155 377 L 180 349 H 211 L 195 377 V 412 H 155 Z',
-        'M 201 602 H 270 L 273 624 L 264 644 H 234 L 235 626 H 208 Z',
+        'M 198 601 H 274 L 273 624 L 264 644 H 234 L 235 626 H 206 Z',
         'M 759 432 H 810 L 826 457 L 814 495 H 766 L 753 450 Z'
       ].join(' '),
       labelX: 522, labelY: 393 },
@@ -183,7 +183,7 @@ const tasks = [
   // 岸辺の候補。屋外のピンは道や浜のくぼみにも置く
   task('beach', { ...collectStick, id: 'stick-cafeteria', x: 426, y: 293 }),
   task('beach', { ...collectStick, id: 'stick-splash-zone', x: 175, y: 385, room: 'ビーチ（スプラッシュゾーン北側）' }),
-  task('beach', { ...collectStick, id: 'stick-south-beach', x: 221, y: 617, room: 'ビーチ（スプラッシュゾーン南側）' }),
+  task('beach', { ...collectStick, id: 'stick-south-beach', x: 227, y: 606, room: 'ビーチ（スプラッシュゾーン南側）' }),
   task('beach', { ...collectStick, id: 'stick-meeting-room', x: 465, y: 588 }),
   task('beach', {
     id: 'roast-marshmallow', name: 'マシュマロを炙る', enName: 'Roast Marshmallow',
@@ -413,18 +413,22 @@ const tasks = [
   })
 ];
 
+const emergencyMeeting = 'ミーティングルーム中央の卓にある法螺貝で緊急会議を開けます。通信妨害や原子炉メルトダウン中は使えません。'
+  + 'ドア閉鎖やキノコカオスだけなら、通常の使用条件を満たせば使えます。'
+  + '死体の通報でも会議を開けます。通報で会議が始まると原子炉メルトダウンは解除されます。通信妨害は会議後も続きます。';
+
 const reactorMeltdown = {
   roomId: 'reactor', room: roomLabel('reactor'), enName: 'Reactor Meltdown',
   category: '致命的サボタージュ（60秒）', critical: true, isDoor: false, timer: 60,
   glyph: '☢', preview: 'critical', previewLabel: 'REACTOR', previewHint: '2 台を同時に長押し',
-  effect: '解除までの制限時間は 60 秒です。時間切れでインポスターが勝利し、妨害中は緊急会議ボタンが使えません。',
+  effect: '解除までの制限時間は 60 秒です。時間切れでインポスターが勝利します。妨害中は法螺貝を使えません。死体の通報で会議が始まると解除されます。',
   howToFix: '原子炉内にある 2 台の手形スキャナーを、2 人が別々に操作します。手形を同時に長押しすると解除されます。ピンの位置は室内での目安です。'
 };
 
 const communicationsSabotage = {
   enName: 'Comms Sabotaged', category: '情報妨害', critical: false, isDoor: false,
   glyph: '📡', preview: 'keypad',
-  effect: 'タスク一覧、案内の矢印、タスクマップのマーカーが消えます。エンジニアはベントを使えず、守護天使の保護と研究室のバイタルも使えなくなります。展望台の双眼鏡は使えます。'
+  effect: 'タスク一覧、タスクへの案内矢印、タスクマップのマーカーが消え、全体のタスクの進み具合がゲージに表示されなくなります。エンジニアはベントを使えず、守護天使の保護と研究室のバイタルも使えなくなります。展望台の双眼鏡は使えます。法螺貝は使えず、死体の通報で会議を開いても通信妨害は続きます。'
 };
 
 function doorSabotage(roomId, x, y, effect, tip) {
@@ -459,7 +463,7 @@ const sabotages = [
     howToFix: '時間がたつと自動で解除され、外見と名前が元に戻ります。',
     tip: 'インポスターは目撃されたときの外見を隠すために使えます。クルーは煙が引くまで近くの相手との距離を取りましょう。'
   },
-  doorSabotage('kitchen', 253, 666, 'ビーチとジャングルからの道が合流する北口を、キノコの壁で塞ぎます。', 'キッチンに向かうクルーを足止めできます。桟橋への道はキッチンを通ります。'),
+  doorSabotage('kitchen', 253, 666, 'キッチンの屋外側の入口をキノコの壁で塞ぎます。ビーチとジャングルからの道は、その入口の手前で合流します。', 'キッチンに向かうクルーを足止めできます。桟橋への道はキッチンを通ります。'),
   doorSabotage('laboratory', 598, 691, '研究室北口をキノコの壁で塞ぎ、ジャングル側からの出入りを止めます。', 'バイタルを確認したいクルーや、採取物を運んでいるクルーを遅らせられます。'),
   doorSabotage('lookout', 989, 435, '展望台の出入口をキノコの壁で塞ぎます。', '双眼鏡や通信妨害の復旧用入力盤へ向かうクルーを足止めできます。'),
   doorSabotage('mining-pit', 1108, 284, '鉱山の入口をキノコの壁で塞ぎます。', '鉱山の出入りを遅らせたいときに使いましょう。'),
@@ -514,12 +518,8 @@ const features = [
   {
     id: 'meeting-button', kind: 'button', shape: 'circle', cx: 645, cy: 504, r: 16,
     glyph: '🐚', title: '緊急会議の法螺貝', subtitle: 'Emergency Shell - Meeting Room', badge: '緊急会議',
-    description: 'ミーティングルーム中央の卓にある法螺貝を使うと、緊急会議を開けます。死体の通報でも会議を開けます。',
-    details: [
-      '会議を開ける残り回数とクールダウンはロビー設定によります。',
-      '原子炉メルトダウンや通信妨害の間は法螺貝を使えません。キノコカオス中は通常の条件を満たせば使えます。',
-      '原子炉メルトダウン中に死体を通報して会議が始まると、メルトダウンは解除されます。'
-    ]
+    description: emergencyMeeting,
+    details: ['会議を開ける残り回数とクールダウンはロビー設定によります。']
   },
   {
     id: 'meeting-spawn', kind: 'spawn', shape: 'circle', cx: 700, cy: 518, r: 15,
@@ -601,8 +601,8 @@ export default {
   theme: { inner: '#394a3d', outer: '#0c302f', stars: false, grid: false },
   ventStyle: 'plant',
   rules: {
-    emergencyButton: '緊急会議はミーティングルーム中央の卓にある法螺貝から開けます。',
-    criticalSabotages: '原子炉メルトダウンは 60 秒以内に、原子炉内の 2 台の手形スキャナーを 2 人で同時に長押しして解除します。',
+    emergencyButton: emergencyMeeting,
+    criticalSabotages: '原子炉メルトダウンを手動で解除するには、60 秒以内に原子炉内の 2 台の手形スキャナーを 2 人で同時に長押しします。',
     notes: [
       '最初はビーチの焚き火、会議後はミーティングルームの卓の周りに出現します。',
       '通信妨害は通信室と展望台で分担して復旧します。キノコカオスは時間経過で収まります。',

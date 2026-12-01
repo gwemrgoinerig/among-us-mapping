@@ -39,7 +39,7 @@ const geometry = {
       points: '24,472 54,427 98,411 189,411 210,434 210,511 183,535 60,535',
       labelX: 126, labelY: 439 },
     { id: 'communications', name: '通信室', enName: 'Communications', shape: 'rect',
-      x: 216, y: 367, width: 123, height: 96, rx: 10, labelX: 277, labelY: 394 },
+      x: 216, y: 367, width: 123, height: 96, rx: 10, labelX: 268, labelY: 394 },
     { id: 'armory', name: '武器庫', enName: 'Armory', shape: 'polygon',
       points: '224,516 360,516 400,548 400,578 359,619 290,619 224,575',
       labelX: 309, labelY: 566, subLabelY: 580 },
@@ -57,7 +57,7 @@ const geometry = {
       labelX: 431, labelY: 691 },
     { id: 'viewing-deck', name: '展望デッキ', enName: 'Viewing Deck', shape: 'polygon',
       points: '158,661 305,661 317,681 317,734 300,749 177,749 151,723 151,683',
-      labelX: 234, labelY: 687, subLabelY: 704 },
+      labelX: 256, labelY: 685, subLabelY: 702 },
     { id: 'meeting-room', name: 'ミーティングルーム', enName: 'Meeting Room', shape: 'polygon',
       points: '506,37 534,18 922,18 958,45 958,100 936,120 519,120 506,102',
       labelX: 737, labelY: 48 },
@@ -71,13 +71,13 @@ const geometry = {
       points: '678,624 787,624 808,649 808,734 790,751 665,751 653,737 653,649',
       labelX: 731, labelY: 674 },
     { id: 'electrical', name: '電気室', enName: 'Electrical', shape: 'polygon',
-      points: '843,578 882,578 882,557 1038,557 1048,569 1048,682 1018,712 832,712 811,688 811,621',
-      labelX: 924, labelY: 578 },
+      points: '843,578 882,578 882,550 929,550 929,508 937,500 967,500 967,554 1038,554 1048,569 1048,682 1018,712 832,712 811,688 811,621',
+      labelX: 967, labelY: 600, subLabelY: 616 },
     { id: 'records', name: 'アーカイブ', enName: 'Records', shape: 'polygon',
       points: '974,132 1041,132 1080,164 1100,208 1085,262 1052,299 972,299 940,272 928,218 941,172',
       labelX: 1011, labelY: 168 },
     { id: 'showers', name: 'シャワー室', enName: 'Showers', shape: 'polygon',
-      points: '952,317 1052,317 1090,345 1104,398 1104,510 1078,536 974,536 943,489 943,350',
+      points: '952,317 1052,317 1090,345 1104,398 1104,510 1078,536 991,536 973,518 973,492 943,492 943,350',
       labelX: 1017, labelY: 409 },
     { id: 'lounge', name: 'ラウンジ', enName: 'Lounge', shape: 'polygon',
       points: '1109,174 1151,151 1339,151 1360,177 1360,273 1338,292 1133,292 1109,263',
@@ -208,13 +208,13 @@ const receivePower = {
 };
 
 const collectGarbage = {
-  name: 'ゴミ箱を空にする（回収）', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
+  name: 'ゴミ出し', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
   description: '指定された部屋のゴミ箱で、袋を上へ引き抜きます。その後、ミーティングルームの排出口でゴミを捨てます。',
-  tip: '最初のゴミ箱は5候補のうち1つです。拾い終えたら会議室にある他のタスクとまとめて進めましょう。'
+  tip: '袋を引き上げてもゴミ箱が付いてくるときは、左右に揺すって外しましょう。袋を回収したらミーティングルームへ向かいます。'
 };
 
 const refuelEngine = {
-  name: 'エンジンに燃料補給する（給油）', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
+  name: '燃料補給', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
   description: '貨物室で満たした燃料缶を、エンジンルームの指定された給油口に運びます。ボタンを長押しして燃料を注ぎます。',
   tip: '給油口は2基のエンジンにあります。割り当てられた方はマップの目印で確かめられます。'
 };
@@ -251,12 +251,12 @@ const tasks = [
   task('meeting-room', 'enter-id', 921, 88, {
     name: 'IDコードを入力する', enName: 'Enter Id Code', type: common, glyph: '🔢', preview: 'keypad',
     description: '財布のカードを出し、書かれている5桁の数字をキーパッドに入力して確定します。',
-    tip: '会議室では配線やゴミ出しも一緒に済ませると、はしごの往復を減らせます。'
+    tip: 'ミーティングルームでは配線やゴミ出しも一緒に済ませると、はしごの往復を減らせます。'
   }),
 
   // 清掃のピンは、対象の通気口と見分けられるよう隣へずらす。
   ...[
-    [218, 245], [83, 475], [174, 682], [556, 535], [494, 699], [729, 478],
+    [218, 245], [83, 475], [225, 730], [556, 535], [494, 699], [729, 478],
     [771, 402], [796, 300], [672, 286], [1061, 510], [1042, 274], [1270, 549]
   ].map(([x, y], index) => {
     const vent = vents[index];
@@ -277,8 +277,8 @@ const tasks = [
     description: 'メインホール北東の小室で装置を使い、汚染表示が0%になるまで待ちます。',
     tip: 'シャワー室へ進む途中で、北東の小部屋に寄っておきましょう。'
   }),
-  task('electrical', 'divert-power', 968, 577, {
-    name: '電力を変換する', enName: 'Divert Power', type: short, glyph: '⚡', preview: 'divert',
+  task('electrical', 'divert-power', 950, 522, {
+    name: '電力配分', enName: 'Divert Power', type: short, glyph: '⚡', preview: 'divert',
     description: '電気室の配電盤で指定先のスライダーを上げます。次に、指定された部屋で受電スイッチを操作します。',
     tip: '受電先はコックピット・武器庫・エンジンルーム・ミーティングルーム・昇降機・シャワー室・メインホールのうち1か所です。'
   }),
@@ -322,9 +322,9 @@ const tasks = [
     description: '武器庫の南側の台で拳銃を4丁拾い、近くの壁ラックへ運びます。',
     tip: '先に4丁すべて拾ってからラックを調べると手早く進められます。'
   }),
-  task('armory', 'rack-pistols', 346, 595, {
+  task('armory', 'rack-pistols', 246, 575, {
     name: '銃を片付ける（収納）', enName: 'Put Away Pistols', type: short, glyph: '📦', preview: 'generic',
-    description: '拾った拳銃4丁を、武器庫の南側のラックにある輪郭に合わせて置きます。',
+    description: '武器庫の回収台から左に曲がった小区画で、拾った拳銃4丁をラックの輪郭に合わせて置きます。',
     tip: '収納画面を開く前に、台から拾い終えているか確かめましょう。'
   }),
   task('armory', 'collect-rifles', 292, 535, {
@@ -348,13 +348,13 @@ const tasks = [
     tip: '収納先は書類によって変わります。光っている箇所を手がかりにしましょう。'
   }),
   task('cockpit', 'stabilize-steering', 123, 478, {
-    name: 'ステアリングを安定させる', enName: 'Stabilize Steering', type: short, glyph: '🧭', preview: 'steering',
+    name: '操縦安定化', enName: 'Stabilize Steering', type: short, glyph: '🧭', preview: 'steering',
     description: '操縦輪の角度を緑の輪郭に合わせ、スロットルを矢印の位置まで動かします。',
     tip: '片方を合わせたら、もう一方の目印を確認しましょう。'
   }),
 
-  task('electrical', 'calibrate-distributor', 881, 606, {
-    name: 'ディストリビュータを調整する', enName: 'Calibrate Distributor', type: long, glyph: '⚙', preview: 'calibrate',
+  task('electrical', 'calibrate-distributor', 921, 568, {
+    name: '配電盤調整', enName: 'Calibrate Distributor', type: long, glyph: '⚙', preview: 'calibrate',
     description: '回転する接点が目印に重なったところでボタンを押し、上から3段をそろえます。',
     tip: 'うまく合わないときは、まず一周見てタイミングをつかみましょう。'
   }),
@@ -368,12 +368,12 @@ const tasks = [
     ['lounge', 1215, 258], ['medical', 1338, 695]
   ].map(([roomId, x, y]) => task(roomId, `garbage-${roomId}`, x, y, collectGarbage)),
   task('meeting-room', 'garbage-disposal', 563, 87, {
-    name: 'ゴミ箱を空にする（排出）', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
+    name: 'ゴミ出し', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
     description: '指定された部屋で袋を回収した後、ミーティングルーム西側でレバーを下げ、ゴミが出切るまで保持します。',
-    tip: 'はしごで上がった側にあります。ゴミ出しの完了演出でクルーの証明はできません。'
+    tip: '排出口ははしごを上がった側にあります。前段の回収でゴミ箱が付いてきたら、袋を左右に揺すって外しましょう。ゴミ出しの完了演出でクルーの証明はできません。'
   }),
   task('cargo-bay', 'fuel-can', 1373, 458, {
-    name: 'エンジンに燃料補給する（燃料缶）', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
+    name: '燃料補給', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
     description: '貨物室の燃料缶を調べ、ボタンを長押しして燃料を入れます。その後、エンジンルームへ運びます。',
     tip: '燃料を入れた後、マップで指定された給油口を確認してから出発しましょう。'
   }),
@@ -401,17 +401,17 @@ const tasks = [
     description: '貨物室側で見た記号を、シャワー室側の端末で同じ並びにそろえます。',
     tip: '正面の吹き抜けは渡れません。アーカイブとラウンジを経由して反対側へ回れます。'
   }),
-  task('cargo-bay', 'unlock-safe', 1369, 543, {
+  task('cargo-bay', 'unlock-safe', 1378, 498, {
     name: '金庫を開錠する', enName: 'Unlock Safe', type: long, glyph: '🔐', preview: 'generic',
     description: '矢印の方向にダイヤルを回し、指定された数字を順に3つ合わせます。最後に横のレバーを回して開けます。',
     tip: '数字の近くではゆっくり回し、方向を変えるときもダイヤルを離さず進めましょう。'
   }),
 
   ...[
-    ['vault', 369, 186, long], ['brig', 444, 281, long], ['gap-room', 894, 229, long],
+    ['vault', 226, 288, long], ['brig', 444, 281, long], ['gap-room', 894, 229, long],
     ['records', 1057, 193, long], ['cargo-bay', 1236, 363, long],
-    ['armory', 375, 551, short], ['cockpit', 83, 514, short], ['communications', 310, 433, short],
-    ['medical', 1106, 664, short], ['viewing-deck', 232, 727, short]
+    ['armory', 375, 551, short], ['cockpit', 83, 514, short], ['communications', 315, 389, short],
+    ['medical', 1106, 664, short], ['viewing-deck', 196, 682, short]
   ].map(([roomId, x, y, type]) => task(roomId, `download-${roomId}`, x, y, { ...download, type })),
   task('outside-west', 'upload-west', 211, 815, { ...upload, room: '船外（展望デッキ側）' }),
   task('outside-east', 'upload-east', 771, 817, { ...upload, room: '船外（セキュリティルーム側）' })
@@ -423,6 +423,8 @@ const crashCourse = {
   effect: '飛行船が衝突コースに入り、90秒のカウントダウンが始まります。時間内に解除できないとインポスターの勝ちです。',
   tip: '昇降機の両岸にクルーを分けられます。足場が反対側にあると、船内を回って別の解除地点に向かうことになります。'
 };
+
+const crashInputWindow = '片側でコードを確定してから約10秒以内に、反対側でも確定します。通常は2人で左右を分担します。';
 
 const lights = {
   name: '停電', enName: 'Fix Lights', category: '視界妨害', critical: false, isDoor: false,
@@ -440,11 +442,11 @@ const doors = {
 const sabotages = [
   atRoom('gap-room', {
     ...crashCourse, id: 'crash-left', room: '昇降機（左）', name: '衝突コースを回避する（左）', x: 627, y: 232,
-    howToFix: 'ミーティングルームに上るはしごの左にある端末を開き、表示された5桁のコードを確定します。通常は2人で左右に分かれ、コードが更新される前に両方の端末で入力します。'
+    howToFix: `ミーティングルームに上るはしごの左にある端末を開き、表示された5桁のコードを入力して確定します。${crashInputWindow}`
   }),
   atRoom('gap-room', {
     ...crashCourse, id: 'crash-right', room: '昇降機（右下段）', name: '衝突コースを回避する（右）', x: 795, y: 269,
-    howToFix: '右岸ではしごを降り、配電盤やベント近くの端末に表示された5桁のコードを入力します。先に片側を確定すると反対側の入力猶予が戻ります。通常は2人で左右の入力を分担します。'
+    howToFix: `昇降機の右岸ではしごを降り、配電盤やベント近くの端末で表示された5桁のコードを入力して確定します。${crashInputWindow}`
   }),
   ...[
     ['viewing-deck', 277, 726, '展望デッキの配電盤'],
@@ -457,29 +459,27 @@ const sabotages = [
   atRoom('communications', {
     id: 'comms-sabotaged', name: '通信妨害', enName: 'Comms Sabotaged', category: '情報妨害',
     critical: false, isDoor: false, x: 249, y: 434, glyph: '📡', preview: 'sabComms',
-    effect: '両方のアドミン、監視カメラ、バイタルが止まります。タスク一覧や地図の目印も消え、エンジニアのベント能力が使えなくなります。',
+    effect: 'クルーのタスク一覧・案内の矢印・地図の目印が消え、進行ゲージで全体のタスクの進み具合を確認できなくなります。両方のアドミン、監視カメラ、バイタルが止まり、エンジニアはベントを使えなくなります。',
     howToFix: '通信室の無線機を調べ、つまみを回して波形を合わせます。1人で解除できます。妨害中もタスク自体は進められます。',
     tip: '監視カメラを見ているクルーを止めたいときや、バイタルで死亡を把握されるのを遅らせたいときに使えます。'
   }),
   // この6箇所は妨害の操作区画。ピンは個々の扉の座標を示さない。
   ...[
-    ['brig', 432, 237, '金庫室側やエンジンルーム側を通るクルーを足止めできます。'],
-    ['kitchen', 344, 714, '展望デッキ側へ向かうクルーを足止めしたいときに使えます。'],
-    ['main-hall', 906, 442, '中央の東西ルートを通るクルーを足止めできます。'],
-    ['medical', 1089, 641, '下側の連絡路を進むクルーを遅らせたいときに使えます。'],
-    ['records', 1046, 281, 'アーカイブを抜けて昇降機やラウンジに向かうクルーを足止めできます。']
-  ].map(([roomId, x, y, tip]) => {
+    ['brig', 432, 237, '金庫室側とエンジンルーム側の扉を閉めます。', '金庫室へ向かうクルーを足止めしたいときに使えます。'],
+    ['kitchen', 344, 714, '展望デッキ側と武器庫側の扉を閉めます。', '展望デッキで停電を直そうとするクルーを足止めできます。'],
+    ['main-hall', 906, 442, 'エンジンルーム側とシャワー室側の扉を閉めます。', '中央の東西ルートを通るクルーを足止めできます。'],
+    ['medical', 1089, 641, '電気室側と貨物室側の扉を閉めます。', '下側の連絡路を進むクルーを遅らせたいときに使えます。'],
+    ['records', 1046, 281, 'シャワー室側の扉を閉められます。', 'シャワー室からアーカイブへ向かうクルーを足止めできます。']
+  ].map(([roomId, x, y, effect, tip]) => {
     const { name } = roomsById.get(roomId);
     return atRoom(roomId, {
       ...doors,
-      id: `door-${roomId}`, x, y, name: `ドア閉鎖（${name}）`,
-      effect: `${name}周辺の通行を妨げます。ピンは閉鎖対象とされる区画の目安です。`,
-      tip
+      id: `door-${roomId}`, x, y, name: `ドア閉鎖（${name}）`, effect, tip
     });
   }),
   {
     ...doors, id: 'door-west-hall', name: 'ドア閉鎖（西側横通路）', room: '西側横通路（通信室前）', x: 330, y: 480,
-    effect: '西側横通路の通行を妨げます。ピンは通信室前の閉鎖対象とされる区画の目安です。',
+    effect: 'コックピットとエンジンルームを結ぶ西側横通路で、エンジンルーム側と武器庫側の扉を閉めます。',
     tip: '西側の横通路からエンジンルームへ向かうクルーを足止めできます。'
   }
 ];
@@ -552,8 +552,8 @@ function feature(roomId, id, kind, cx, cy, title, subtitle, description, details
 
 const features = [
   feature('meeting-room', 'emergency-button', 'button', 735, 94, '緊急会議ボタン', 'Emergency Button',
-    'ミーティングルーム中央のテーブルにあるボタンで、緊急会議を開けます。',
-    ['左側の昇降機から長いはしごを登ります。', 'ドア閉鎖を除くサボタージュは解除してからボタンを押します。']),
+    'ミーティングルーム中央のテーブルにあるボタンで、緊急会議を開けます。致命的なサボタージュ、通信妨害、停電の間は押せません。',
+    ['昇降機の左岸から長いはしごを登ります。', '死体の通報でも会議を開けます。通報で会議が始まると、衝突コースの妨害は解除されます。']),
   feature('gap-room', 'ladder-meeting', 'ladder', 649, 160, 'ミーティングルームのはしご', 'Ladder',
     '昇降機の左岸とミーティングルームの西端を上下に結びます。',
     ['端に近づいて使うと昇降できます。上側には会議ボタンとゴミ排出口があります。']),
@@ -571,10 +571,12 @@ const features = [
     '電気室内の扉は、試合ごとに開閉の組み合わせが変わります。',
     ['閉じた内部扉は開けられません。開いている別の小区画を経由します。',
       'ブレーカーの番号順と、歩ける経路は別々に確認しましょう。'], 'generic'),
-  feature('communications', 'card-door', 'door', 287, 506, 'カードで開ける扉', 'Door Swipe',
-    'ドア閉鎖で閉じられた扉を調べ、カードを上から下へスワイプして開けます。',
-    ['急いで何度もスワイプするより、一定の速さで通すと合わせやすくなります。',
-      '閉じた扉ごとに解除が必要です。'], 'doorManual'),
+  {
+    id: 'card-door', kind: 'door', shape: 'circle', cx: 287, cy: 506, r: 13,
+    title: 'カードで開ける扉（武器庫への通路）', subtitle: 'Door Swipe', badge: 'マップの仕掛け', preview: 'doorManual',
+    description: '西側横通路から武器庫へ下る枝にある扉です。ドア閉鎖で閉じたら、カードを上から下へスワイプして開けます。',
+    details: ['カードは一定の速さで通しましょう。', '閉じた扉ごとに解除が必要です。']
+  },
   feature('lounge', 'toilet-stalls', 'door', 1340, 222, 'ラウンジの個室扉', 'Toilet Stalls',
     'ラウンジ東側に4つのトイレ個室があります。扉を調べると開きます。',
     ['「トイレを掃除する」は、タスクの目印で指定された個室で行います。'], 'doorManual'),
@@ -606,7 +608,7 @@ export default {
   theme: { inner: '#497b98', outer: '#263c56', stars: false, grid: false },
   rules: {
     emergencyButton: '緊急会議ボタンはミーティングルーム中央。昇降機の左岸からはしごで上がります。',
-    criticalSabotages: '衝突コースは90秒で時間切れ。昇降機の左右に分かれ、両方の端末にコードを入力します。',
+    criticalSabotages: `衝突コース全体の制限は90秒です。昇降機の左右の端末で5桁のコードを入力します。${crashInputWindow}`,
     notes: [
       '開始時と会議後は、提示された3地点から出現先を選べます。',
       '閉鎖された扉はカードを上から下へスワイプして開きます。停電は3つの配電盤のうち1か所を直せば解除できます。',

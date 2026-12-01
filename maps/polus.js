@@ -223,14 +223,14 @@ const tasks = [
   },
   {
     id: 'fuel-east', room: '屋外 (Outside) - ドロップシップ右側',
-    name: '燃料補給', enName: 'Fuel Engines (Right)', type: long, visual: false,
+    name: '燃料補給（注入）', enName: 'Fuel Engines (Right)', type: long, visual: false,
     x: 711, y: 224, glyph: '⛽', preview: 'fuel',
     description: '保管庫で缶を満たしてから右側のエンジンへ運び、ボタンを長押しして給油します。次に保管庫で缶を満たし直します。',
     tip: '右側への給油が終わったら、保管庫に戻って左側の分を用意しましょう。'
   },
   {
     id: 'fuel-west', room: '屋外 (Outside) - ドロップシップ左側',
-    name: '燃料補給', enName: 'Fuel Engines (Left)', type: long, visual: false,
+    name: '燃料補給（注入）', enName: 'Fuel Engines (Left)', type: long, visual: false,
     x: 346, y: 228, glyph: '⛽', preview: 'fuel',
     description: '右側に給油した後、保管庫で満たし直した缶を使い、左側のエンジンへ給油します。ボタンを長押しすると燃料が入ります。',
     tip: '左側の給油が最後の工程です。'
@@ -305,7 +305,7 @@ const tasks = [
   { ...download, id: 'weapons-download', roomId: 'weapons', room: 'ウェポンルーム (Weapons) - 東側', x: 442, y: 696 },
   {
     id: 'storage-fuel', roomId: 'storage', room: '保管庫 (Storage)',
-    name: '燃料補給', enName: 'Fuel Engines (Fuel Can)', type: long, visual: false,
+    name: '燃料補給（給油）', enName: 'Fuel Engines (Fuel Can)', type: long, visual: false,
     x: 652, y: 363, glyph: '⛽', preview: 'fuel',
     description: '保管庫でボタンを長押しして燃料缶を満たし、ドロップシップ右側のエンジンへ運びます。保管庫で補充して、今度は左側へ運びます。',
     tip: '保管庫 → 右側 → 保管庫 → 左側の4工程です。'
@@ -458,7 +458,7 @@ const sabotages = [
     id: 'sab-comms', room: '屋外 (Outside) - 通信室北東のアンテナ',
     name: '通信妨害', enName: 'Comms Sabotaged', category: '情報妨害', critical: false, isDoor: false,
     x: 466, y: 473, glyph: '📡', preview: 'sabComms',
-    effect: 'クルーのタスク一覧と案内の矢印が消え、アドミン・監視カメラ・バイタルが使えなくなります。エンジニアはベントを使えません。タスク端末は引き続き操作できます。',
+    effect: 'クルーのタスク一覧とタスクへの案内矢印が消え、全体のタスク進捗がゲージに表示されなくなります。アドミン・監視カメラ・バイタルやエンジニアのベントは使えません。タスク端末は引き続き操作できます。',
     howToFix: '通信室の北東にある屋外アンテナを1人で調べ、ダイヤルを回して波形が重なり赤ランプが消える位置に合わせます。',
     tip: 'カメラで移動を追われているときや、バイタルで生存（OK）から死亡（DED）に変わる瞬間を見られそうなときに使えます。'
   },
@@ -587,6 +587,9 @@ const surveillance = [
   }
 ];
 
+const emergencyButtonAvailability = '停電・通信妨害・耐震装置の故障中は緊急会議ボタンを押せません。扉の閉鎖中は押せます。';
+const bodyReportEffect = '死体の通報でも会議を開けます。通報で会議が始まると耐震装置の故障は解除されますが、停電と通信妨害は会議後も続きます。';
+
 const features = [
   {
     id: 'emergency-button', roomId: 'office', kind: 'button', shape: 'circle', cx: 611, cy: 543, r: 17,
@@ -594,8 +597,8 @@ const features = [
     badge: 'マップの仕掛け', preview: 'button',
     description: 'オフィス西側のテーブルでボタンを押すと、緊急会議を開けます。',
     details: [
-      '致命的なサボタージュである耐震装置の故障中はボタンを押せません。停電・通信妨害の最中も押せません。',
-      '死体の通報でも会議を開けます。通報で会議が始まると、耐震装置の故障は解除されます。',
+      emergencyButtonAvailability,
+      bodyReportEffect,
       '1人が押せる回数と会議後の待ち時間はロビー設定に従います。'
     ]
   },
@@ -604,7 +607,7 @@ const features = [
     title: '試合開始地点', subtitle: 'Starting Spawn - Dropship',
     badge: '出現地点', glyph: '🚀',
     description: '試合開始時は、全員がマップ北のドロップシップ内に出現します。南のランプから屋外に出られます。',
-    details: ['標準の Classic では出現地点は固定です。「鍵を差し込む」や「航路設定」はドロップシップを出る前に済ませられます。']
+    details: ['標準の Classic では出現地点は固定です。「鍵を差し込む」や「航路設定」が割り当てられていれば、ドロップシップを出る前に済ませられます。']
   },
   {
     id: 'spawn-office', roomId: 'office', kind: 'spawn', shape: 'circle', cx: 662, cy: 550, r: 15,
@@ -702,11 +705,11 @@ export default {
   theme: { inner: '#3c334e', outer: '#211b30', stars: false, grid: false },
   ventStyle: 'hole',
   rules: {
-    emergencyButton: 'オフィス西側のテーブルに緊急会議ボタンがあります。',
+    emergencyButton: `オフィス西側のテーブルに緊急会議ボタンがあります。${emergencyButtonAvailability}${bodyReportEffect}`,
     criticalSabotages: '耐震装置が故障したら、60秒以内にドロップシップ左右のパネルを2人で同時に長押ししましょう。',
     notes: [
       '試合開始時はドロップシップ、会議後はオフィスに出現します。',
-      '標本室へは、研究室側または管理室側の除染室を経由します。',
+      '標本室へは、上部除染室または下部除染室を経由します。',
       '閉鎖された扉は赤い4個のスイッチを切り替えて開けます。',
       '地面の穴はインポスターとエンジニアが使えます。'
     ]

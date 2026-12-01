@@ -29,7 +29,7 @@ const geometry = {
     { shape: 'path', d: 'M795 663H813V648H845V682H822V697H795Z' },
     { shape: 'rect', x: 1030, y: 635, width: 57, height: 38 },
     { shape: 'path', d: 'M1300 581H1341V639H1300V621H1277V600H1300Z' },
-    // 左右の船外デッキはそれぞれ行き止まり
+    // 左右の船外はそれぞれ行き止まり
     { shape: 'rect', x: 299, y: 691, width: 50, height: 34 },
     { shape: 'rect', x: 198, y: 733, width: 36, height: 36 },
     { shape: 'rect', x: 765, y: 738, width: 35, height: 34 }
@@ -202,7 +202,7 @@ const wiring = {
 };
 
 const receivePower = {
-  name: '電力を受け取る', enName: 'Accept Diverted Power', type: short, glyph: '⚡', preview: 'divert',
+  name: '電力配分（受電）', enName: 'Accept Diverted Power', type: short, glyph: '⚡', preview: 'divert',
   description: '電気室で電力を送った後、指定された部屋の受電パネルを開き、中央のスイッチを倒します。',
   tip: '送電後にタスク一覧を開いて、7候補のうち自分の受電先を確かめましょう。'
 };
@@ -214,7 +214,7 @@ const collectGarbage = {
 };
 
 const refuelEngine = {
-  name: '燃料補給', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
+  name: '燃料補給（注入）', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
   description: '貨物室で満たした燃料缶を、エンジンルームの指定された給油口に運びます。ボタンを長押しして燃料を注ぎます。',
   tip: '給油口は2基のエンジンにあります。割り当てられた方はマップの目印で確かめられます。'
 };
@@ -228,12 +228,12 @@ const resetBreaker = {
 const download = {
   name: 'データのダウンロード', enName: 'Download Data', glyph: '⬇', preview: 'transfer',
   description: '「Download」を押して受信完了を待ちます。次に展望デッキ側かセキュリティルーム側の船外でアップロードします。',
-  tip: '次に向かう部屋に近い方の船外デッキを選ぶと、移動をまとめられます。'
+  tip: '次に向かう部屋に近い方の船外を選ぶと、移動をまとめられます。'
 };
 
 const upload = {
   name: 'データのアップロード', enName: 'Upload Data', type: 'ショート／ロングタスク', glyph: '⬆', preview: 'transfer',
-  description: 'ダウンロードを済ませたら、端末を動かして電波が入る位置を探し、そのまま送信の完了を待ちます。2つの船外デッキのどちらか一方で完了します。',
+  description: 'ダウンロードを済ませたら、端末を動かして電波が入る位置を探し、そのまま送信の完了を待ちます。船外のアップロード端末は、展望デッキ側とセキュリティルーム側のどちらか一方で十分です。',
   tip: 'アンテナが3本立つ位置で送信が速くなります。ショートかロングかは最初のダウンロード場所で決まります。'
 };
 
@@ -256,7 +256,7 @@ const tasks = [
 
   // 清掃のピンは、対象の通気口と見分けられるよう隣へずらす。
   ...[
-    [218, 245], [83, 475], [225, 730], [556, 535], [494, 699], [729, 478],
+    [218, 245], [83, 475], [217, 721], [556, 535], [494, 699], [729, 478],
     [771, 402], [796, 300], [672, 286], [1061, 510], [1042, 274], [1270, 549]
   ].map(([x, y], index) => {
     const vent = vents[index];
@@ -278,7 +278,7 @@ const tasks = [
     tip: 'シャワー室へ進む途中で、北東の小部屋に寄っておきましょう。'
   }),
   task('electrical', 'divert-power', 950, 522, {
-    name: '電力配分', enName: 'Divert Power', type: short, glyph: '⚡', preview: 'divert',
+    name: '電力配分（起点）', enName: 'Divert Power', type: short, glyph: '⚡', preview: 'divert',
     description: '電気室の配電盤で指定先のスライダーを上げます。次に、指定された部屋で受電スイッチを操作します。',
     tip: '受電先はコックピット・武器庫・エンジンルーム・ミーティングルーム・昇降機・シャワー室・メインホールのうち1か所です。'
   }),
@@ -368,12 +368,12 @@ const tasks = [
     ['lounge', 1215, 258], ['medical', 1338, 695]
   ].map(([roomId, x, y]) => task(roomId, `garbage-${roomId}`, x, y, collectGarbage)),
   task('meeting-room', 'garbage-disposal', 563, 87, {
-    name: 'ゴミ出し', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
+    name: 'ゴミ出し（最終）', enName: 'Empty Garbage', type: long, glyph: '🗑', preview: 'garbage',
     description: '指定された部屋で袋を回収した後、ミーティングルーム西側でレバーを下げ、ゴミが出切るまで保持します。',
     tip: '排出口ははしごを上がった側にあります。前段の回収でゴミ箱が付いてきたら、袋を左右に揺すって外しましょう。ゴミ出しの完了演出でクルーの証明はできません。'
   }),
   task('cargo-bay', 'fuel-can', 1373, 458, {
-    name: '燃料補給', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
+    name: '燃料補給（給油）', enName: 'Fuel Engines', type: long, glyph: '⛽', preview: 'fuel',
     description: '貨物室の燃料缶を調べ、ボタンを長押しして燃料を入れます。その後、エンジンルームへ運びます。',
     tip: '燃料を入れた後、マップで指定された給油口を確認してから出発しましょう。'
   }),
@@ -459,27 +459,29 @@ const sabotages = [
   atRoom('communications', {
     id: 'comms-sabotaged', name: '通信妨害', enName: 'Comms Sabotaged', category: '情報妨害',
     critical: false, isDoor: false, x: 249, y: 434, glyph: '📡', preview: 'sabComms',
-    effect: 'クルーのタスク一覧・案内の矢印・地図の目印が消え、進行ゲージで全体のタスクの進み具合を確認できなくなります。両方のアドミン、監視カメラ、バイタルが止まり、エンジニアはベントを使えなくなります。',
+    effect: 'クルーのタスク一覧と地図のタスクの目印が見えなくなり、タスクへの案内矢印が消えます。進行ゲージで全体のタスクの進み具合を確認できなくなります。両方のアドミン、監視カメラ、バイタルが止まり、エンジニアはベントを使えなくなります。',
     howToFix: '通信室の無線機を調べ、つまみを回して波形を合わせます。1人で解除できます。妨害中もタスク自体は進められます。',
     tip: '監視カメラを見ているクルーを止めたいときや、バイタルで死亡を把握されるのを遅らせたいときに使えます。'
   }),
   // この6箇所は妨害の操作区画。ピンは個々の扉の座標を示さない。
   ...[
-    ['brig', 432, 237, '金庫室側とエンジンルーム側の扉を閉めます。', '金庫室へ向かうクルーを足止めしたいときに使えます。'],
-    ['kitchen', 344, 714, '展望デッキ側と武器庫側の扉を閉めます。', '展望デッキで停電を直そうとするクルーを足止めできます。'],
-    ['main-hall', 906, 442, 'エンジンルーム側とシャワー室側の扉を閉めます。', '中央の東西ルートを通るクルーを足止めできます。'],
-    ['medical', 1089, 641, '電気室側と貨物室側の扉を閉めます。', '下側の連絡路を進むクルーを遅らせたいときに使えます。'],
-    ['records', 1046, 281, 'シャワー室側の扉を閉められます。', 'シャワー室からアーカイブへ向かうクルーを足止めできます。']
-  ].map(([roomId, x, y, effect, tip]) => {
+    ['brig', 432, 237, '金庫室側とエンジンルーム側', '金庫室へ向かうクルーを足止めしたいときに使えます。'],
+    ['kitchen', 344, 714, '展望デッキ側と武器庫側', '先にキッチンの扉を閉め、その後に停電を起こすと、展望デッキへ向かうクルーを足止めできます。'],
+    ['main-hall', 906, 442, 'エンジンルーム側とシャワー室側', '中央の東西ルートを通るクルーを足止めできます。'],
+    ['medical', 1089, 641, '電気室側と貨物室側', '下側の連絡路を進むクルーを遅らせたいときに使えます。'],
+    ['records', 1046, 281, 'シャワー室側', 'シャワー室からアーカイブへ向かうクルーを足止めできます。']
+  ].map(([roomId, x, y, exits, tip]) => {
     const { name } = roomsById.get(roomId);
     return atRoom(roomId, {
       ...doors,
-      id: `door-${roomId}`, x, y, name: `ドア閉鎖（${name}）`, effect, tip
+      id: `door-${roomId}`, x, y, name: `ドア閉鎖（${name}）`,
+      effect: `閉鎖される扉の例は、${exits}の扉です。`,
+      tip
     });
   }),
   {
     ...doors, id: 'door-west-hall', name: 'ドア閉鎖（西側横通路）', room: '西側横通路（通信室前）', x: 330, y: 480,
-    effect: 'コックピットとエンジンルームを結ぶ西側横通路で、エンジンルーム側と武器庫側の扉を閉めます。',
+    effect: '閉鎖される扉の例は、西側横通路からエンジンルームや武器庫へ通じる扉です。',
     tip: '西側の横通路からエンジンルームへ向かうクルーを足止めできます。'
   }
 ];
@@ -550,10 +552,13 @@ function feature(roomId, id, kind, cx, cy, title, subtitle, description, details
     badge: 'マップの仕掛け', description, details, preview };
 }
 
+const emergencyButtonAvailability = '停電・通信妨害・衝突回避の間はボタンを押せません。扉の閉鎖だけなら押せます。';
+const meetingByReport = '死体の通報でも会議を開けます。通報で会議が始まると衝突コースの妨害は解除されます。停電と通信妨害は会議後も続きます。';
+
 const features = [
   feature('meeting-room', 'emergency-button', 'button', 735, 94, '緊急会議ボタン', 'Emergency Button',
-    'ミーティングルーム中央のテーブルにあるボタンで、緊急会議を開けます。致命的なサボタージュ、通信妨害、停電の間は押せません。',
-    ['昇降機の左岸から長いはしごを登ります。', '死体の通報でも会議を開けます。通報で会議が始まると、衝突コースの妨害は解除されます。']),
+    `ミーティングルーム中央のボタンで緊急会議を開けます。${emergencyButtonAvailability}`,
+    ['昇降機の左岸から長いはしごを登ります。', meetingByReport]),
   {
     ...feature('gap-room', 'ladder-meeting', 'ladder', 649, 160, 'ミーティングルームのはしご', 'Ladder',
       '昇降機の左岸とミーティングルームの西端を上下に結びます。',
@@ -613,7 +618,7 @@ export default {
   viewBox: { width: 1440, height: 848 },
   theme: { inner: '#497b98', outer: '#263c56', stars: false, grid: false },
   rules: {
-    emergencyButton: '緊急会議ボタンはミーティングルーム中央。昇降機の左岸からはしごで上がります。',
+    emergencyButton: `緊急会議ボタンはミーティングルーム中央。昇降機の左岸からはしごで上がります。${emergencyButtonAvailability}${meetingByReport}`,
     criticalSabotages: `衝突コース全体の制限は90秒です。昇降機の左右の端末で5桁のコードを入力します。${crashInputWindow}`,
     notes: [
       '開始時と会議後は、提示された3地点から出現先を選べます。',

@@ -188,7 +188,7 @@ const tasks = [
   },
   {
     id: 'reactor-divert', roomId: 'reactor', x: 298, y: 519,
-    name: '電力配分', enName: 'Divert Power', type: 'ロングタスク／ショートタスク',
+    name: '電力配分（起点）', enName: 'Divert Power', type: 'ロングタスク／ショートタスク',
     glyph: '⚡', preview: 'divert',
     description: '原子炉の送電盤で光っているレバーを上げます。その後、指定された発射台・医務室・通信室・オフィス・研究室・温室・管理室・カフェテリアのいずれかで電力を受け取ります。',
     tip: '研究室行きはショート、他の7行き先はロングです。原子炉へ行ったときに、同じ部屋のタスクとまとめましょう。'
@@ -311,7 +311,7 @@ const tasks = [
 
   ...powerReceivers.map(({ roomId, x, y }) => ({
     id: `${roomId}-accept-power`, roomId, x, y,
-    name: '電力を変換する（受電）', enName: 'Accept Diverted Power',
+    name: '電力配分（受電）', enName: 'Accept Diverted Power',
     type: roomId === 'laboratory' ? 'ショートタスク' : 'ロングタスク',
     glyph: '🔌', preview: 'divert',
     description: '原子炉で送電した後、指定された1か所の受電盤を開き、中央の接点を押して完了します。',
@@ -324,7 +324,7 @@ const tasks = [
     id: `clean-${id}`, roomId, room, x, y,
     name: 'ベントを清掃する', enName: 'Clean Vent', type: 'ショートタスク',
     glyph: '🧹', preview: 'cleanVent',
-    description: '割り当てられたベントを開き、中のごみを1つずつクリックまたはタップします。すべて取り除けば完了です。生きているクルーが掃除している間は、そのベントが一時的に使えなくなり、中に潜んでいたインポスターは外に出されます。',
+    description: '割り当てられたベントを開き、中のごみを1つずつクリックまたはタップします。すべて取り除けば完了です。生きているクルーが掃除している間は、そのベントが一時的に使えなくなり、中にいたプレイヤーは外に出されます。',
     tip: '候補はマップ上の11基で、作業は指定された1基だけです。押し出されたプレイヤーがエンジニアの場合もあります。'
   }))
 ].map(task => ({
@@ -351,7 +351,7 @@ const oxygenDepleted = {
 const commsSabotaged = {
   category: '情報妨害', critical: false, isDoor: false,
   glyph: '📡', preview: 'keypad',
-  effect: 'クルーのタスク一覧とタスクの場所を示す矢印が消え、進捗バーも見えなくなります。エンジニアはベントを使えなくなります。アドミン・ドアログ・科学者の携帯バイタルも使えず、それまでのドアログは消去されます。',
+  effect: 'クルーのタスク一覧とタスクへの案内矢印が消えます。全体のタスクの進み具合を示すゲージも見えなくなります。エンジニアはベントを使えなくなります。アドミン・ドアログ・科学者の携帯バイタルも使えず、それまでのドアログは消去されます。',
   tip: '通過記録を消し、直前のベント移動をドアログで追われにくくしたいときに使えます。'
 };
 
@@ -441,6 +441,9 @@ const balconyDoors = [
   { id: 'balcony-door-east', cx: 1174, title: 'バルコニーの自動扉（東）', subtitle: 'Balcony Door (East)' }
 ];
 
+const meetingButtonRestrictions = '停電・通信妨害・原子炉メルトダウン・酸素枯渇の間は、緊急会議ボタンを押せません。';
+const bodyReportRules = '死体の通報でも会議を開けます。通報で会議が始まると原子炉メルトダウンと酸素枯渇は解除されます。停電と通信妨害は会議後も続きます。';
+
 const features = [
   {
     id: 'cafeteria-meeting-button', kind: 'button', roomId: 'cafeteria', shape: 'circle',
@@ -449,8 +452,8 @@ const features = [
     description: 'カフェテリア左側のテーブルにあるボタンです。押すとその場で緊急会議を開けます。',
     details: [
       '使える回数と会議後のクールダウンはルーム設定で変わります。',
-      '原子炉メルトダウンや酸素枯渇などの致命的なサボタージュ中は、このボタンを押せません。通信妨害中もボタンは使えません。',
-      '死体を通報しても会議を開けます。通報で会議が始まると、進行中の致命的なサボタージュは解除されます。'
+      meetingButtonRestrictions,
+      bodyReportRules
     ]
   },
   {
@@ -509,9 +512,10 @@ export default {
   viewBox: { width: 1280, height: 1040 },
   theme: { inner: '#adcfe0', outer: '#557d9c', stars: false, grid: false },
   rules: {
-    emergencyButton: '緊急会議ボタンはカフェテリアの左側。試合開始時は発射台、会議後はカフェテリアに出現します。',
+    emergencyButton: `緊急会議ボタンはカフェテリアの左側。${meetingButtonRestrictions}${bodyReportRules}`,
     criticalSabotages: '原子炉メルトダウン・酸素枯渇は既定45秒。原子炉は2人で同時に操作し、酸素は温室と発射台前廊下でコードを入力します。',
     notes: [
+      '試合開始時は発射台、会議後はカフェテリアに出現します。',
       'オフィスで停電を修理します。通信妨害はオフィスと通信室の両方で解除し、ドアログの履歴が消えます。',
       '逆Y字通路の3つの通過センサーは、通信室のドアログから確認できます。各部屋の人数は管理室のアドミンに表示されます。',
       '扉閉鎖サボタージュはありません。除染室は扉脇のボタンで入り、バルコニーのガラス扉は近づくと開きます。',

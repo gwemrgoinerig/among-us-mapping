@@ -9,25 +9,24 @@ const geometry = {
     { shape: 'path', d: 'M 231 271 H 156 Q 123 271 123 302 L 106 444 H 136 L 154 306 Q 154 301 163 301 H 231 Z' },
     { shape: 'path', d: 'M 228 323 H 193 L 162 369 V 440 H 189 V 376 L 212 350 H 228 Z' },
     { shape: 'path', d: 'M 278 375 H 312 L 310 416 L 280 479 H 251 L 282 412 Z' },
-    // 遊び場南の海岸路、キッチン経由の桟橋、浜から低地への道
+    // 海岸路とジャングルの道はキッチンの北口の手前で合流する。桟橋へはキッチンを経由する
     { shape: 'path', d: 'M 199 563 H 260 L 275 603 L 264 690 H 231 L 238 624 L 208 628 Z' },
     { shape: 'path', d: 'M 147 675 H 174 Q 193 675 203 695 L 215 718 H 247 V 749 H 199 L 175 709 H 147 Z' },
     { shape: 'path', d: 'M 249 585 L 305 547 L 374 528 L 410 498 L 458 523 L 392 562 L 325 571 L 262 625 Z' },
-    { shape: 'path', d: 'M 398 669 L 466 637 L 515 610 L 579 602 L 594 644 L 526 653 L 459 695 H 398 Z' },
+    { shape: 'path', d: 'M 247 602 L 314 604 L 391 619 L 455 622 L 516 598 L 580 601 L 594 639 L 536 641 L 464 653 L 398 639 L 313 632 L 245 628 Z' },
     // 浜の東側。保管庫の先はジップラインの乗り場、宿舎の北はベントのくぼみ
     { shape: 'path', d: 'M 569 367 L 615 367 L 669 378 L 731 382 V 424 L 662 416 L 608 410 L 569 416 Z' },
     { shape: 'path', d: 'M 817 272 H 868 L 856 327 H 820 Z' },
     { shape: 'path', d: 'M 627 403 L 683 432 H 810 L 826 457 L 814 495 H 766 L 755 448 L 680 444 L 616 421 Z' },
     { shape: 'path', d: 'M 530 424 L 592 445 L 579 484 L 524 464 Z' },
     { shape: 'rect', x: 721, y: 509, width: 45, height: 33 },
-    // 会議室南東口と浜の南端からジャングルへ。研究室は北口から入る行き止まり
+    // ミーティングルーム南東口とビーチの南端からジャングルへ。研究室は北口から入る行き止まり
     { shape: 'path', d: 'M 650 534 H 698 L 724 601 L 681 617 L 650 575 Z' },
     { shape: 'path', d: 'M 502 548 L 535 542 L 569 575 L 616 607 L 580 642 L 524 598 Z' },
     { shape: 'path', d: 'M 569 641 H 612 L 621 706 H 578 Z' },
     // 温室は花壇で南北に分かれ、両側の屋外道から各区画へ入る
     { shape: 'path', d: 'M 736 656 L 801 646 L 811 714 L 866 724 L 861 759 L 807 757 L 804 813 L 861 813 L 863 846 L 808 853 L 751 825 L 729 757 Z' },
     { shape: 'path', d: 'M 1029 655 L 1089 649 L 1134 710 L 1136 813 L 1119 862 L 1033 887 L 1017 855 L 1089 832 L 1095 776 L 1086 754 L 1007 754 L 1007 720 L 1083 720 Z' },
-    { shape: 'path', d: 'M 1128 790 H 1171 L 1164 867 L 1134 908 L 1147 949 L 1090 971 L 1024 951 L 1014 914 L 1042 876 L 1080 867 L 1119 837 Z' },
     { shape: 'path', d: 'M 1165 594 L 1202 603 L 1255 626 V 671 L 1203 650 L 1163 648 Z' },
     // 崖の台地と、低地に降りる西・東のはしご
     { shape: 'path', d: 'M 987 418 L 1033 404 L 1062 438 L 1011 458 H 987 Z' },
@@ -41,8 +40,14 @@ const geometry = {
     { shape: 'rect', x: 1139, y: 128, width: 74, height: 35, rx: 12 }
   ],
   rooms: [
+    // ビーチの主区画と、屋外操作点を含む海岸路・保管庫下のくぼみ
     { id: 'beach', name: 'ビーチ', enName: 'Beach', shape: 'path',
-      d: 'M 398 347 L 454 329 L 482 318 L 498 281 L 635 266 L 658 304 L 629 333 L 567 342 L 627 345 L 665 381 L 641 425 L 550 435 L 532 476 L 547 510 L 544 556 L 506 575 L 464 606 L 429 578 L 423 538 L 397 486 L 382 414 Z',
+      d: [
+        'M 398 347 L 408 322 H 381 V 274 H 416 Q 438 276 449 302 L 461 326 L 482 318 L 498 281 L 635 266 L 658 304 L 629 333 L 567 342 L 627 345 L 665 381 L 641 425 L 550 435 L 532 476 L 547 510 L 544 556 L 506 575 L 464 606 L 429 578 L 423 538 L 397 486 L 382 414 Z',
+        'M 155 377 L 180 349 H 211 L 195 377 V 412 H 155 Z',
+        'M 201 602 H 270 L 273 624 L 264 644 H 234 L 235 626 H 208 Z',
+        'M 759 432 H 810 L 826 457 L 814 495 H 766 L 753 450 Z'
+      ].join(' '),
       labelX: 522, labelY: 393 },
     { id: 'cafeteria', name: 'カフェテリア', enName: 'Cafeteria', shape: 'polygon',
       points: '232,233 357,233 378,254 378,356 358,386 239,386 219,366 219,256',
@@ -58,9 +63,13 @@ const geometry = {
       labelX: 449, labelY: 105 },
     { id: 'greenhouse', name: '温室', enName: 'Greenhouse', shape: 'rect',
       x: 842, y: 711, width: 182, height: 150, rx: 12,
-      labelX: 933, labelY: 785, subLabelY: 803 },
-    { id: 'jungle', name: 'ジャングル', enName: 'Jungle', shape: 'polygon',
-      points: '558,633 568,596 650,583 738,598 803,613 873,608 911,580 951,565 1069,575 1118,552 1188,560 1215,596 1196,645 1134,658 1065,688 1017,683 952,667 842,683 775,711 710,689 657,665 582,662',
+      labelX: 891, labelY: 785, subLabelY: 803 },
+    // ジャングルの主区画と、温室の南を回り込む低地
+    { id: 'jungle', name: 'ジャングル', enName: 'Jungle', shape: 'path',
+      d: [
+        'M 558 633 L 568 596 L 650 583 L 738 598 L 803 613 L 873 608 L 911 580 L 951 565 L 1069 575 L 1118 552 L 1188 560 L 1215 596 L 1196 645 L 1134 658 L 1065 688 L 1017 683 L 952 667 L 842 683 L 775 711 L 710 689 L 657 665 L 582 662 Z',
+        'M 916 875 L 995 866 L 1042 876 L 1080 867 L 1119 837 L 1128 790 H 1171 L 1164 867 L 1134 908 L 1147 949 L 1090 971 L 1024 951 L 1014 914 L 929 910 L 910 894 Z'
+      ].join(' '),
       labelX: 888, labelY: 620 },
     { id: 'kitchen', name: 'キッチン', enName: 'Kitchen', shape: 'polygon',
       points: '243,647 399,647 419,666 419,766 402,783 240,783 224,767 224,667',
@@ -73,13 +82,13 @@ const geometry = {
       labelX: 923, labelY: 404 },
     { id: 'meeting-room', name: 'ミーティングルーム', enName: 'Meeting Room', shape: 'polygon',
       points: '573,447 711,447 739,475 739,530 719,552 579,552 553,531 553,476',
-      labelX: 646, labelY: 475 },
+      labelX: 646, labelY: 468, subLabelY: 482 },
     { id: 'mining-pit', name: '鉱山', enName: 'Mining Pit', shape: 'polygon',
       points: '978,188 1100,188 1121,206 1130,279 1117,305 983,305 963,284 963,207',
       labelX: 1040, labelY: 263 },
     { id: 'reactor', name: '原子炉', enName: 'Reactor', shape: 'polygon',
       points: '1255,613 1408,613 1440,637 1440,729 1410,755 1266,755 1231,727 1231,643',
-      labelX: 1352, labelY: 675 },
+      labelX: 1378, labelY: 675 },
     { id: 'splash-zone', name: 'スプラッシュゾーン', enName: 'Splash Zone', shape: 'polygon',
       points: '106,448 141,416 247,415 292,453 296,580 280,600 210,600 191,587 116,581 94,550 87,490',
       labelX: 190, labelY: 438 },
@@ -104,15 +113,17 @@ const geometry = {
     { shape: 'path', d: 'M 346 832 V 855 M 498 901 V 924 M 737 903 V 929 M 1230 823 V 855 M 1323 905 V 928', fill: 'none', stroke: '#c49c85', 'stroke-width': 7, opacity: 0.36, 'stroke-linecap': 'round' },
     { shape: 'path', d: 'M 976 94 L 1008 65 H 1086 L 1116 89 M 1080 124 L 1104 103 H 1146 M 1334 298 L 1390 281 L 1455 292 M 1448 433 L 1462 412 V 363', fill: 'none', stroke: '#b18870', 'stroke-width': 6, opacity: 0.49, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
     { roomId: 'beach', shape: 'circle', cx: 453, cy: 457, r: 24, fill: '#765445', stroke: '#a47b54', 'stroke-width': 2 },
-    { roomId: 'meeting-room', shape: 'circle', cx: 645, cy: 520, r: 23, class: 'room-prop' },
+    { roomId: 'meeting-room', shape: 'circle', cx: 645, cy: 504, r: 23, class: 'room-prop' },
     { roomId: 'splash-zone', shape: 'path', d: 'M 248 549 H 204 L 199 557 V 586 L 207 593 H 277 L 287 582 V 551 H 274', fill: 'none', stroke: '#718198', 'stroke-width': 3 },
     { roomId: 'greenhouse', shape: 'rect', x: 850, y: 767, width: 166, height: 42, rx: 9, fill: '#355347', stroke: '#658c72', 'stroke-width': 2 },
     { roomId: 'dropship', shape: 'path', d: 'M 381 90 L 399 74 L 477 64 L 503 83 M 499 183 L 479 198 H 429', fill: 'none', stroke: '#718198', 'stroke-width': 3, opacity: 0.6 },
     { roomId: 'mining-pit', shape: 'path', d: 'M 977 246 L 991 238 M 1003 291 H 1070 L 1082 286', fill: 'none', stroke: '#8793a8', 'stroke-width': 3, opacity: 0.7 },
     // 鉱山にかかる部分でケーブル線を切り、下の道との交差を示す。
     { shape: 'path', d: 'M 850 286 L 961 234 M 1099 170 L 1158 143', fill: 'none', stroke: '#e7bb77', 'stroke-width': 3, 'stroke-dasharray': '7 5', 'stroke-linecap': 'round' },
-    // せり上がるキノコ壁の入口（通信室は西と南東の 2 か所）
-    { shape: 'path', d: 'M 233 653 H 265 M 580 685 H 614 M 689 392 V 421 M 1003 419 V 448 M 1124 274 V 303 M 1234 639 V 669 M 1194 129 V 159 M 1359 195 H 1380', fill: 'none', stroke: '#cc9173', 'stroke-width': 5, 'stroke-dasharray': '3 5', 'stroke-linecap': 'round' }
+    // せり上がるキノコ壁の入口
+    { shape: 'path', d: 'M 236 650 H 272 M 580 685 H 614 M 689 392 V 421 M 1003 419 V 448 M 1124 274 V 303 M 1234 639 V 669', fill: 'none', stroke: '#cc9173', 'stroke-width': 5, 'stroke-dasharray': '3 5', 'stroke-linecap': 'round' },
+    // 通信室の西口（ジップライン側）と南東口（はしご側）
+    { shape: 'path', d: 'M 1192 128 V 163 M 1358 196 H 1384', fill: 'none', stroke: '#cc9173', 'stroke-width': 5, 'stroke-dasharray': '3 5', 'stroke-linecap': 'round' }
   ]
 };
 
@@ -146,7 +157,7 @@ const collectShells = {
 };
 
 const fixWiring = {
-  name: '配線の修理', enName: 'Fix Wiring', type: short, glyph: '⚡', preview: 'wiring',
+  name: '配線修理', enName: 'Fix Wiring', type: short, glyph: '⚡', preview: 'wiring',
   description: '左と右の同じ色・図形の電線をドラッグで 4 本つなぎます。',
   tip: 'ファングルではドロップシップか通信室の指定された 1 盤で完了します。'
 };
@@ -159,7 +170,7 @@ const crankGenerator = {
 };
 
 const emptyGarbage = {
-  name: 'ゴミ箱を空にする', enName: 'Empty Garbage', type: short, glyph: '🗑', preview: 'generic',
+  name: 'ゴミ出し', enName: 'Empty Garbage', type: short, glyph: '🗑', preview: 'generic',
   description: 'ゴミ袋をつかみ、ゴミ箱から上へ引き抜きます。'
 };
 
@@ -172,18 +183,18 @@ const tasks = [
   // 岸辺の候補。屋外のピンは道や浜のくぼみにも置く
   task('beach', { ...collectStick, id: 'stick-cafeteria', x: 426, y: 293 }),
   task('beach', { ...collectStick, id: 'stick-splash-zone', x: 175, y: 385, room: 'ビーチ（スプラッシュゾーン北側）' }),
-  task('beach', { ...collectStick, id: 'stick-south-beach', x: 218, y: 608, room: 'ビーチ（スプラッシュゾーン南側）' }),
+  task('beach', { ...collectStick, id: 'stick-south-beach', x: 221, y: 617, room: 'ビーチ（スプラッシュゾーン南側）' }),
   task('beach', { ...collectStick, id: 'stick-meeting-room', x: 465, y: 588 }),
   task('beach', {
     id: 'roast-marshmallow', name: 'マシュマロを炙る', enName: 'Roast Marshmallow',
     type: common, x: 453, y: 457, glyph: '🔥', preview: 'generic',
-    description: '枝を拾った後、焚き火でクルーの形をしたマシュマロを選び、枝に刺して炙ります。',
-    tip: '丸いマシュマロの中から、脚が付いた形を探すと見つけやすくなります。'
+    description: '枝を拾った後、ビーチの焚き火でクルー形のマシュマロを枝に刺して炙ります。光ったらタップして取り上げると完了です。',
+    tip: '光ってからも置いたままにすると焦げます。焦げたら、焚き火でマシュマロを選ぶところからやり直しましょう。'
   }),
   task('splash-zone', { ...collectShells, id: 'shells-splash-zone', x: 172, y: 561 }),
   task('beach', { ...collectShells, id: 'shells-meeting-room', x: 501, y: 551 }),
   task('beach', { ...collectShells, id: 'shells-dropship', x: 627, y: 286, room: 'ビーチ（ドロップシップ方面）' }),
-  task('beach', { ...collectShells, id: 'shells-storage', x: 796, y: 439, room: 'ビーチ（保管庫の下）' }),
+  task('beach', { ...collectShells, id: 'shells-storage', x: 804, y: 447, room: 'ビーチ（保管庫の下）' }),
 
   // 船・浜の施設
   task('dropship', { ...fixWiring, id: 'dropship-wiring', x: 416, y: 150 }),
@@ -328,9 +339,9 @@ const tasks = [
   }),
   task('greenhouse', {
     id: 'water-plants', name: '植物に水をやる', enName: 'Water Plants',
-    type: long, x: 987, y: 830, glyph: '🌱', preview: 'waterPlants',
+    type: long, x: 949, y: 785, glyph: '🌱', preview: 'waterPlants',
     description: '保管庫からじょうろを持ってきたら、温室で植物を 4 株選んで水をやります。',
-    tip: '水を与えると株の見た目が変わります。変わっていない株を探しましょう。'
+    tip: 'ピンは温室内の目安です。ゲーム内の案内をたどり、水をやっていない株を探しましょう。'
   }),
 
   // 東の崖と原子炉
@@ -371,7 +382,7 @@ const tasks = [
     tip: '回収が済んだら、自分のタスクマップに示された交換先へ移動しましょう。'
   }),
   task('reactor', {
-    ...recordTemperature, id: 'reactor-temperature', x: 1318, y: 640,
+    ...recordTemperature, id: 'reactor-temperature', x: 1326, y: 682,
     tip: '原子炉では記録値を上げて合わせます。手形スキャナーとは別の端末です。'
   }),
   task('reactor', {
@@ -413,7 +424,7 @@ const reactorMeltdown = {
 const communicationsSabotage = {
   enName: 'Comms Sabotaged', category: '情報妨害', critical: false, isDoor: false,
   glyph: '📡', preview: 'keypad',
-  effect: 'タスク一覧とタスクマップのマーカーが隠れ、研究室のバイタルが使えなくなります。エンジニアのベントと守護天使の保護も止まります。展望台の双眼鏡は使えます。'
+  effect: 'タスク一覧、案内の矢印、タスクマップのマーカーが消えます。エンジニアはベントを使えず、守護天使の保護と研究室のバイタルも使えなくなります。展望台の双眼鏡は使えます。'
 };
 
 function doorSabotage(roomId, x, y, effect, tip) {
@@ -429,7 +440,7 @@ function doorSabotage(roomId, x, y, effect, tip) {
 
 const sabotages = [
   { ...reactorMeltdown, id: 'sab-reactor-first', name: '原子炉メルトダウン（スキャナー①）',
-    x: 1383, y: 643, tip: '浜側に人が集まっているときに発動すると、クルーを遠い原子炉へ向かわせられます。' },
+    x: 1383, y: 643, tip: 'ビーチ側に人が集まっているときに発動すると、クルーを遠い原子炉へ向かわせられます。' },
   { ...reactorMeltdown, id: 'sab-reactor-second', name: '原子炉メルトダウン（スキャナー②）',
     x: 1409, y: 717, tip: '先に到着したら片方を押し続け、もう 1 人が空いているスキャナーに着くのを待ちましょう。' },
   { ...communicationsSabotage, id: 'sab-comms-communications', roomId: 'communications', room: roomLabel('communications'),
@@ -437,24 +448,24 @@ const sabotages = [
     howToFix: '通信室のキー入力盤に表示された番号を入れて承認します。展望台側でも、バーが切れる前に番号を入れてもらいましょう。',
     tip: '保管庫側にいるときは、ジップラインで通信室側へ向かえます。展望台側は別の人と分担しましょう。' },
   { ...communicationsSabotage, id: 'sab-comms-lookout', roomId: 'lookout', room: roomLabel('lookout'),
-    name: '通信妨害（展望台）', x: 971, y: 363,
-    howToFix: '展望台の復旧用キー入力盤で表示中の番号を入れて承認します。同じ猶予内に、通信室側の承認も必要です。ピンの位置は室内での目安です。',
-    tip: '2 つの入力盤を分担し、番号を読み直してから確定しましょう。' },
+    name: '通信妨害（展望台の復旧端末）', x: 971, y: 363,
+    howToFix: '展望台にある通信妨害の復旧端末で、表示中の番号を入れて承認します。同じ猶予内に通信室側の承認も必要です。ピンは展望台内の目安です。',
+    tip: 'タスクの「IDコードの入力」とは別の端末です。2 つの復旧端末を分担しましょう。' },
   {
-    id: 'sab-mushroom-mixup', roomId: 'jungle', room: 'ジャングル（温室付近）',
+    id: 'sab-mushroom-mixup', roomId: 'jungle', room: 'ジャングル（温室の南）',
     name: 'キノコカオス', enName: 'Mushroom Mixup', category: '視界妨害',
-    critical: false, isDoor: false, x: 1026, y: 630, glyph: '🍄', preview: 'mushroomMixup',
-    effect: '紫の煙が出て、生存者の色と外見が短い間ランダムに変化します。服や色だけでは誰かを見分けにくくなります。',
-    howToFix: '時間がたつと自動で解除され、外見が元に戻ります。温室付近のピンは発動位置の目安です。',
+    critical: false, isDoor: false, x: 935, y: 888, glyph: '🍄', preview: 'mushroomMixup',
+    effect: '紫の煙が出て、生存者の色と外見が短い間ランダムに変化します。クルーからは他のプレイヤーの名前も見えなくなります。',
+    howToFix: '時間がたつと自動で解除され、外見と名前が元に戻ります。',
     tip: 'インポスターは目撃されたときの外見を隠すために使えます。クルーは煙が引くまで近くの相手との距離を取りましょう。'
   },
-  doorSabotage('kitchen', 253, 666, '浜側の出入口にキノコの壁がせり上がり、浜からの通行を妨げます。', 'キッチンに向かうクルーを足止めできます。'),
+  doorSabotage('kitchen', 253, 666, 'ビーチとジャングルからの道が合流する北口を、キノコの壁で塞ぎます。', 'キッチンに向かうクルーを足止めできます。桟橋への道はキッチンを通ります。'),
   doorSabotage('laboratory', 598, 691, '研究室北口をキノコの壁で塞ぎ、ジャングル側からの出入りを止めます。', 'バイタルを確認したいクルーや、採取物を運んでいるクルーを遅らせられます。'),
   doorSabotage('lookout', 989, 435, '展望台の出入口をキノコの壁で塞ぎます。', '双眼鏡や通信妨害の復旧用入力盤へ向かうクルーを足止めできます。'),
-  doorSabotage('mining-pit', 1108, 284, '採掘場の入口をキノコの壁で塞ぎます。', '採掘場の出入りを遅らせたいときに使いましょう。'),
-  doorSabotage('reactor', 1248, 653, 'ジャングル側の原子炉入口をキノコの壁で塞ぎます。', 'メルトダウン中に使うと、手形スキャナーに向かう人の到着を遅らせられます。'),
+  doorSabotage('mining-pit', 1108, 284, '鉱山の入口をキノコの壁で塞ぎます。', '鉱山の出入りを遅らせたいときに使いましょう。'),
+  doorSabotage('reactor', 1248, 653, 'ジャングル側の原子炉入口をキノコの壁で塞ぎます。', '扉を先に閉めてから原子炉メルトダウンを起こすと、手形スキャナーへの到着を遅らせられます。メルトダウン開始後は新たに扉を閉められません。'),
   doorSabotage('storage', 711, 401, 'ビーチ側から保管庫へ入る出入口にキノコの壁がせり上がります。', '保管庫の仕事や、ジップラインへ向かうクルーを遅らせられます。'),
-  doorSabotage('communications', 1201, 139, '通信室の出入口をキノコの壁で塞ぎます。閉じた入口で解除操作を行います。', 'ジップラインで着いたクルーや、崖の道から入力盤へ向かうクルーを足止めできます。')
+  doorSabotage('communications', 1201, 139, '通信室の西口（ジップライン側）と南東口（はしご側）の 2 枚が閉まります。通りたい入口で解除操作を行います。', 'ジップラインで着いたクルーや、崖の道から入力盤へ向かうクルーを足止めできます。')
 ];
 
 const surveillance = [
@@ -501,12 +512,13 @@ const features = [
     details: ['会議後はミーティングルームの卓の周りに集合します。開始地点を選ぶ操作はありません。']
   },
   {
-    id: 'meeting-button', kind: 'button', shape: 'circle', cx: 645, cy: 520, r: 16,
+    id: 'meeting-button', kind: 'button', shape: 'circle', cx: 645, cy: 504, r: 16,
     glyph: '🐚', title: '緊急会議の法螺貝', subtitle: 'Emergency Shell - Meeting Room', badge: '緊急会議',
-    description: 'ミーティングルーム中央の卓に置かれた法螺貝を使うと、緊急会議を開けます。',
+    description: 'ミーティングルーム中央の卓にある法螺貝を使うと、緊急会議を開けます。死体の通報でも会議を開けます。',
     details: [
       '会議を開ける残り回数とクールダウンはロビー設定によります。',
-      '原子炉メルトダウン中は使用できません。キノコカオス中は通常の条件を満たせば使えます。'
+      '原子炉メルトダウンや通信妨害の間は法螺貝を使えません。キノコカオス中は通常の条件を満たせば使えます。',
+      '原子炉メルトダウン中に死体を通報して会議が始まると、メルトダウンは解除されます。'
     ]
   },
   {
@@ -534,7 +546,7 @@ const features = [
     '小棚から通信室に向かうには、さらに通信室側のはしごを使います。'),
   ladder('ladder-communications', 1292, 256, 'はしご（通信室側）',
     '崖の小棚と、通信室南東口の外へ出る高い段を行き来できます。',
-    '会議室方面に戻るなら、通信室西側から保管庫へのジップラインも使えます。'),
+    'ミーティングルーム方面に戻るなら、通信室西側から保管庫へのジップラインも使えます。'),
   {
     id: 'cliff-visibility', kind: 'other', shape: 'circle', cx: 1103, cy: 386, r: 15,
     preview: 'generic', glyph: '⛰', title: '崖の高低差', subtitle: 'Elevation - The Cliffs', badge: 'マップの仕掛け',

@@ -1,10 +1,4 @@
-import {
-  CREW_TASKS,
-  IMPOSTOR_SABOTAGES,
-  SURVEILLANCE_HOTSPOTS,
-  VENT_GROUPS,
-  VENTS
-} from './data.js';
+import { maps } from './maps/index.js';
 import { startPreview, stopPreview } from './preview.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -12,11 +6,24 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // State
 let currentMode = 'crewmate'; // 'crewmate' | 'impostor'
 let pinnedId = null;
+let currentMap;
+let ventsById;
+let ventComponents;
 
 // DOM Elements
 const tabCrew = document.getElementById('tab-crewmate');
 const tabImp = document.getElementById('tab-impostor');
+const topbar = document.querySelector('.topbar');
+const mapPicker = document.getElementById('map-picker');
+const mapBadge = document.getElementById('map-badge');
+const guideMap = document.getElementById('guide-map');
+const background = document.getElementById('map-background');
+const backgroundStops = guideMap.querySelectorAll('#space-bg stop');
+const grid = document.getElementById('map-grid');
+const mapEmpty = document.getElementById('map-empty');
 const starsLayer = document.getElementById('stars-layer');
+const corridorsLayer = document.getElementById('corridors-layer');
+const roomsLayer = document.getElementById('rooms-layer');
 const propsLayer = document.getElementById('props-layer');
 const ventLinksLayer = document.getElementById('vent-links-layer');
 const hotspotsLayer = document.getElementById('hotspots-layer');
@@ -36,7 +43,8 @@ const dialogCloseBtn = document.getElementById('dialog-close');
 const rulesBtn = document.getElementById('btn-rules');
 const rulesModal = document.getElementById('rules-modal');
 const rulesCloseBtn = document.getElementById('rules-close');
-const skeldMap = document.getElementById('skeld-map');
+const mapRulesTitle = document.getElementById('map-rules-title');
+const mapRules = document.getElementById('map-rules');
 
 function createSvgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -46,12 +54,23 @@ function createSvgEl(tag, attrs = {}) {
   return el;
 }
 
-// 1. Render background stars
-function renderStars() {
+function renderBackground({ viewBox: { width, height }, theme }) {
+  for (const rect of [background, grid]) {
+    rect.setAttribute('width', width);
+    rect.setAttribute('height', height);
+  }
+  backgroundStops[0].setAttribute('stop-color', theme.inner);
+  backgroundStops[1].setAttribute('stop-color', theme.outer);
+  guideMap.style.backgroundColor = theme.outer;
+  grid.style.display = theme.grid ? '' : 'none';
+  starsLayer.replaceChildren();
+  if (!theme.stars) return;
+
+  // Use the same star positions as the original at 1200 × 720.
   const count = 85;
   for (let i = 0; i < count; i++) {
-    const x = ((i * 197 + 43) % 1180) + 10;
-    const y = ((i * 313 + 71) % 700) + 10;
+    const x = (((i * 197 + 43) % 1180) + 10) * (width / 1200);
+    const y = (((i * 313 + 71) % 700) + 10) * (height / 720);
     const r = (i % 3 === 0) ? 1.6 : 0.9;
     starsLayer.appendChild(
       createSvgEl('circle', {
@@ -64,17 +83,59 @@ function renderStars() {
   }
 }
 
-// 2. Render subtle map props (Cameras, Monitor, Admin Table, Vent Grates)
+function renderGeometry({ corridors, rooms, decor }) {
+  corridorsLayer.replaceChildren(...corridors.map(({ shape, ...attrs }) =>
+    createSvgEl(shape, { class: 'corridor', ...attrs })
+  ));
+  roomsLayer.replaceChildren();
+
+  function appendDecor(roomId) {
+    for (const { shape, roomId: decorRoomId, ...attrs } of decor) {
+      if (decorRoomId === roomId) {
+        roomsLayer.appendChild(createSvgEl(shape, { ...attrs, 'pointer-events': 'none' }));
+      }
+    }
+  }
+
+  for (const { id, name, enName, shape, labelX, labelY, subLabelY = labelY + 18, ...attrs } of rooms) {
+    roomsLayer.appendChild(createSvgEl(shape, { class: 'room', ...attrs, 'data-room': id }));
+    appendDecor(id);
+    const label = createSvgEl('text', { x: labelX, y: labelY, class: 'room-label' });
+    label.textContent = name;
+    const subLabel = createSvgEl('text', { x: labelX, y: subLabelY, class: 'room-sublabel' });
+    subLabel.textContent = enName;
+    roomsLayer.append(label, subLabel);
+  }
+  appendDecor();
+}
+
+const propPaths = {
+  vitals: 'M-9 -6H9V6H-9Z M-7 0H-4L-2 3L1 -4L3 0H7',
+  doorlog: 'M-6 -8H6V8H-6Z M-3 -4H3 M-3 0H3 M-3 4H3',
+  binoculars: 'M-9 2A4 4 0 1 0 -1 2A4 4 0 1 0 -9 2 M1 2A4 4 0 1 0 9 2A4 4 0 1 0 1 2 M-8 0L-5 -6H-2L-1 2H1L2 -6H5L8 0',
+  button: 'M-9 -5H9V5H-9Z M-4 0A4 3 0 1 0 4 0A4 3 0 1 0 -4 0',
+  ladder: 'M-5 -8V8 M5 -8V8 M-5 -5H5 M-5 0H5 M-5 5H5',
+  platform: 'M-9 4H9 M-9 -4H9 M-4 -1H4V4H-4Z',
+  zipline: 'M-9 -6L9 1 M0 -2V6 M-3 6H3',
+  decon: 'M-9 -6H9V6H-9Z M-5 -5V5 M5 -5V5 M-2 -2L2 2 M-2 2L2 -2',
+  spawn: 'M0 -8L8 0L0 8L-8 0Z M-3 0H3 M0 -3V3',
+  door: 'M-7 8V-8H7V8Z M0 -8V8 M-3 0H-2 M2 0H3',
+  other: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7 M0 -3V1 M0 4V4.2'
+};
+
+// Surveillance and feature props, plus vent grates.
 function renderProps() {
   propsLayer.innerHTML = '';
 
-  // Surveillance props (always visible subtly on the map)
-  for (const item of SURVEILLANCE_HOTSPOTS) {
-    if (item.propType === 'monitor') {
+  for (const item of [...currentMap.surveillance, ...currentMap.features]) {
+    const kind = item.propType ?? item.kind;
+    const propX = item.propX ?? (item.shape === 'rect' ? item.x + item.width / 2 : item.cx);
+    const propY = item.propY ?? (item.shape === 'rect' ? item.y + item.height / 2 : item.cy);
+    if (kind === 'monitor') {
       const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.85' });
       g.appendChild(createSvgEl('rect', {
-        x: item.propX - 18,
-        y: item.propY - 12,
+        x: propX - 18,
+        y: propY - 12,
         width: 36,
         height: 24,
         rx: 3,
@@ -83,43 +144,43 @@ function renderProps() {
         'stroke-width': 1.5
       }));
       g.appendChild(createSvgEl('rect', {
-        x: item.propX - 14,
-        y: item.propY - 8,
+        x: propX - 14,
+        y: propY - 8,
         width: 12,
         height: 7,
         fill: '#38bdf8',
         opacity: '0.5'
       }));
       g.appendChild(createSvgEl('rect', {
-        x: item.propX + 2,
-        y: item.propY - 8,
+        x: propX + 2,
+        y: propY - 8,
         width: 12,
         height: 7,
         fill: '#38bdf8',
         opacity: '0.5'
       }));
       g.appendChild(createSvgEl('rect', {
-        x: item.propX - 14,
-        y: item.propY + 1,
+        x: propX - 14,
+        y: propY + 1,
         width: 12,
         height: 7,
         fill: '#38bdf8',
         opacity: '0.5'
       }));
       g.appendChild(createSvgEl('rect', {
-        x: item.propX + 2,
-        y: item.propY + 1,
+        x: propX + 2,
+        y: propY + 1,
         width: 12,
         height: 7,
         fill: '#38bdf8',
         opacity: '0.5'
       }));
       propsLayer.appendChild(g);
-    } else if (item.propType === 'camera') {
+    } else if (kind === 'camera') {
       const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.8' });
       g.appendChild(createSvgEl('rect', {
-        x: item.propX - 8,
-        y: item.propY - 5,
+        x: propX - 8,
+        y: propY - 5,
         width: 16,
         height: 10,
         rx: 2,
@@ -128,17 +189,17 @@ function renderProps() {
         'stroke-width': 1.2
       }));
       g.appendChild(createSvgEl('circle', {
-        cx: item.propX + 4,
-        cy: item.propY,
+        cx: propX + 4,
+        cy: propY,
         r: 2.2,
         fill: '#ef4444'
       }));
       propsLayer.appendChild(g);
-    } else if (item.propType === 'admin') {
+    } else if (kind === 'admin') {
       const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.85' });
       g.appendChild(createSvgEl('rect', {
-        x: item.propX - 24,
-        y: item.propY - 12,
+        x: propX - 24,
+        y: propY - 12,
         width: 48,
         height: 24,
         rx: 4,
@@ -147,20 +208,32 @@ function renderProps() {
         'stroke-width': 1.5
       }));
       g.appendChild(createSvgEl('line', {
-        x1: item.propX - 16,
-        y1: item.propY,
-        x2: item.propX + 16,
-        y2: item.propY,
+        x1: propX - 16,
+        y1: propY,
+        x2: propX + 16,
+        y2: propY,
         stroke: '#6ee7b7',
         'stroke-width': 1.5,
         'stroke-dasharray': '4 3'
       }));
       propsLayer.appendChild(g);
+    } else {
+      propsLayer.appendChild(createSvgEl('path', {
+        d: propPaths[kind],
+        transform: `translate(${propX} ${propY})`,
+        fill: 'none',
+        stroke: kind === 'button' ? '#f87171' : '#cbd5e1',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'pointer-events': 'none',
+        opacity: '0.85'
+      }));
     }
   }
 
   // Vent grates (subtle floor grates)
-  for (const vent of VENTS) {
+  for (const vent of currentMap.vents) {
     const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.65' });
     g.appendChild(createSvgEl('rect', {
       x: vent.x - 11,
@@ -186,12 +259,18 @@ function renderProps() {
   }
 }
 
-// 3. Render Transparent Hotspots (Surveillance in both modes, Vents in Impostor mode)
+// Surveillance and feature hotspots in both modes, vents in Impostor mode.
 function renderHotspots() {
   hotspotsLayer.innerHTML = '';
 
-  // Surveillance hotspots (both modes)
-  for (const item of SURVEILLANCE_HOTSPOTS) {
+  for (const item of [...currentMap.surveillance, ...currentMap.features]) {
+    const attrs = {
+      class: 'hotspot-area',
+      'data-id': item.id,
+      tabindex: '0',
+      role: 'button',
+      'aria-label': item.title
+    };
     let el;
     if (item.shape === 'rect') {
       el = createSvgEl('rect', {
@@ -200,59 +279,77 @@ function renderHotspots() {
         width: item.width,
         height: item.height,
         rx: 6,
-        class: 'hotspot-area',
-        'data-id': item.id
+        ...attrs
       });
     } else {
       el = createSvgEl('circle', {
         cx: item.cx,
         cy: item.cy,
         r: item.r,
-        class: 'hotspot-area',
-        'data-id': item.id
+        ...attrs
       });
     }
 
-    attachInteractiveEvents(el, item.id, () => buildSurveillanceDialog(item));
+    attachInteractiveEvents(el, item.id, () => buildHotspotDialog(item, currentMap.features.includes(item)));
     hotspotsLayer.appendChild(el);
   }
 
   // Vent hotspots (Impostor mode only)
   if (currentMode === 'impostor') {
-    for (const vent of VENTS) {
+    for (const vent of currentMap.vents) {
       const el = createSvgEl('circle', {
         cx: vent.x,
         cy: vent.y,
         r: 20,
         class: 'hotspot-area vent-hotspot',
-        'data-id': vent.id
+        'data-id': vent.id,
+        tabindex: '0',
+        role: 'button',
+        'aria-label': `${vent.room}のベント`
       });
 
-      attachInteractiveEvents(
-        el,
-        vent.id,
-        () => buildVentDialog(vent),
-        () => showVentLinks(vent.group),
-        () => clearVentLinksIfUnpinned()
-      );
+      attachInteractiveEvents(el, vent.id, () => buildVentDialog(vent));
       hotspotsLayer.appendChild(el);
     }
   }
 }
 
-function renderAllVentLinks(activeGroupId = null) {
+// Traverse each connected component in data order, visiting each undirected edge once.
+function buildVentComponents(vents) {
+  const components = [];
+  const visited = new Set();
+  const edgesSeen = new Set();
+
+  function visit(vent, component) {
+    if (visited.has(vent.id)) return;
+    visited.add(vent.id);
+    component.ids.add(vent.id);
+    for (const id of vent.connects) {
+      const edgeKey = JSON.stringify([vent.id, id].sort());
+      if (edgesSeen.has(edgeKey)) continue;
+      const peer = ventsById.get(id);
+      edgesSeen.add(edgeKey);
+      component.edges.push([vent, peer]);
+      visit(peer, component);
+    }
+  }
+
+  for (const vent of vents) {
+    if (visited.has(vent.id)) continue;
+    const component = { ids: new Set(), edges: [] };
+    visit(vent, component);
+    components.push(component);
+  }
+  return components;
+}
+
+function renderAllVentLinks(activeVentId = null) {
   ventLinksLayer.innerHTML = '';
   if (currentMode !== 'impostor') return;
 
-  for (const groupId of Object.keys(VENT_GROUPS)) {
-    const peers = VENTS.filter((v) => v.group === groupId);
-    if (peers.length < 2) continue;
-    const isActive = groupId === activeGroupId;
-
-    for (let i = 0; i < peers.length; i++) {
-      const a = peers[i];
-      const b = peers[(i + 1) % peers.length];
-      if (peers.length === 2 && i === 1) break;
+  for (const { ids, edges } of ventComponents) {
+    const isActive = ids.has(activeVentId);
+    for (const [a, b] of edges) {
       ventLinksLayer.appendChild(
         createSvgEl('line', {
           x1: a.x,
@@ -265,7 +362,8 @@ function renderAllVentLinks(activeGroupId = null) {
     }
 
     if (isActive) {
-      for (const v of peers) {
+      for (const id of ids) {
+        const v = ventsById.get(id);
         ventLinksLayer.appendChild(
           createSvgEl('circle', {
             cx: v.x,
@@ -279,13 +377,9 @@ function renderAllVentLinks(activeGroupId = null) {
   }
 }
 
-function showVentLinks(groupId) {
-  renderAllVentLinks(groupId);
-}
-
 function clearVentLinksIfUnpinned() {
-  if (!pinnedId || !pinnedId.startsWith('v-')) {
-    renderAllVentLinks(null);
+  if (!ventsById.has(pinnedId)) {
+    renderAllVentLinks();
   }
 }
 
@@ -294,7 +388,7 @@ function renderIcons() {
   iconsLayer.innerHTML = '';
 
   if (currentMode === 'crewmate') {
-    for (const task of CREW_TASKS) {
+    for (const task of currentMap.tasks) {
       const classes = ['map-icon-group', 'task-icon'];
       if (task.visual) classes.push('visual-task');
 
@@ -326,7 +420,7 @@ function renderIcons() {
       iconsLayer.appendChild(g);
     }
   } else {
-    for (const sab of IMPOSTOR_SABOTAGES) {
+    for (const sab of currentMap.sabotages) {
       const classes = ['map-icon-group', 'sabotage-icon'];
       if (sab.critical) classes.push('critical-sabotage');
       if (sab.isDoor) classes.push('door-sabotage');
@@ -362,16 +456,17 @@ function renderIcons() {
 }
 
 // 5. Event Binding Helper (Hover + Click/Tap)
-function attachInteractiveEvents(el, id, getDialogData, onEnterExtra, onLeaveExtra) {
+function attachInteractiveEvents(el, id, getDialogData) {
+  const isVent = ventsById.has(id);
   el.addEventListener('mouseenter', () => {
     if (pinnedId && pinnedId !== id) return;
-    if (onEnterExtra) onEnterExtra();
+    if (isVent) renderAllVentLinks(id);
     openDialog(getDialogData(), el, false);
   });
 
   el.addEventListener('mouseleave', () => {
     if (pinnedId) return;
-    if (onLeaveExtra) onLeaveExtra();
+    if (isVent) clearVentLinksIfUnpinned();
     closeDialog();
   });
 
@@ -384,7 +479,8 @@ function attachInteractiveEvents(el, id, getDialogData, onEnterExtra, onLeaveExt
     clearSelectedHighlight();
     pinnedId = id;
     el.classList.add('selected');
-    if (onEnterExtra) onEnterExtra();
+    if (isVent) renderAllVentLinks(id);
+    else if (currentMode === 'impostor') clearVentLinksIfUnpinned();
     openDialog(getDialogData(), el, true);
   });
 
@@ -407,7 +503,7 @@ function buildTaskDialog(task) {
 
   return {
     badges,
-    id: task.id,
+    item: task,
     title: `${task.name}（${task.enName}）`,
     subtitle: `場所: ${task.room}`,
     sections: [
@@ -425,7 +521,7 @@ function buildSabotageDialog(sab) {
 
   return {
     badges,
-    id: sab.id,
+    item: sab,
     title: `${sab.name}（${sab.enName}）`,
     subtitle: `対象エリア: ${sab.room}`,
     sections: [
@@ -437,41 +533,43 @@ function buildSabotageDialog(sab) {
   };
 }
 
-function buildSurveillanceDialog(item) {
+function buildHotspotDialog(item, isFeature) {
   return {
     badges: [{ text: item.badge, cls: 'badge-common' }],
-    id: item.id,
+    item,
     title: item.title,
     subtitle: item.subtitle,
     sections: [
       { label: '仕様', text: item.description },
       { label: 'ポイント・注意点', list: item.details }
     ],
-    footer: '※ 監視設備はクルー・インポスター共通で確認できます'
+    footer: isFeature
+      ? '※ マップの仕掛けはクルー・インポスター共通で確認できます'
+      : '※ 監視設備はクルー・インポスター共通で確認できます'
   };
 }
 
 function buildVentDialog(vent) {
-  const group = VENT_GROUPS[vent.group];
-  const peers = VENTS.filter((v) => v.group === vent.group && v.id !== vent.id)
+  const network = currentMap.ventNetworks?.find((entry) => entry.ventIds.includes(vent.id));
+  const peers = currentMap.vents.filter((v) => vent.connects.includes(v.id))
     .map((v) => v.room)
     .join(' / ');
+  const details = [
+    'インポスターのみ使用できます（通常クルーは使用不可）。',
+    'ベント内に潜伏している間は姿が見えませんが、キルクールダウンは一時停止します。'
+  ];
+  if (currentMap.surveillance.some(({ kind }) => kind === 'admin')) {
+    details.push('管理室のアドミンでは「部屋間の瞬間移動」として見えるため注意が必要です。');
+  }
 
   return {
     badges: [{ text: 'ベント（通気口）', cls: 'badge-imp' }],
-    id: vent.id,
+    item: { preview: 'vent', ...vent },
     title: `${vent.room}のベント`,
-    subtitle: `接続グループ: ${group.label}`,
+    subtitle: network ? `接続グループ: ${network.label}` : 'ベント（通気口）',
     sections: [
-      { label: '移動先', text: `${peers} へ瞬間移動できます（マップ上の点線で表示中）。` },
-      {
-        label: 'ベントの仕様',
-        list: [
-          'インポスターのみ使用できます（通常クルーは使用不可）。',
-          'ベント内に潜伏している間は姿が見えませんが、キルクールダウンは一時停止します。',
-          '管理室のアドミンでは「部屋間の瞬間移動」として見えるため注意が必要です。'
-        ]
-      }
+      { label: '移動先', text: peers ? `${peers} へ瞬間移動できます（マップ上の点線で表示中）。` : '接続先はありません。' },
+      { label: 'ベントの仕様', list: details }
     ],
     footer: 'クリックで固定 / 他の場所をクリックで閉じる'
   };
@@ -519,13 +617,8 @@ function openDialog(data, targetEl, isPinned) {
   dialogFooter.textContent = isPinned ? `📌 固定表示中 — ${data.footer}` : data.footer;
   dialogEl.classList.remove('hidden');
 
-  if (data.id) {
-    dialogPreview.classList.remove('hidden');
-    startPreview(previewCanvas, data.id);
-  } else {
-    dialogPreview.classList.add('hidden');
-    stopPreview();
-  }
+  dialogPreview.classList.remove('hidden');
+  startPreview(previewCanvas, data.item);
 
   positionDialog(targetEl);
 }
@@ -547,9 +640,8 @@ function positionDialog(targetEl) {
   if (top + dialogRect.height > window.innerHeight - 12) {
     top = window.innerHeight - dialogRect.height - 12;
   }
-  if (top < 66) {
-    top = 66;
-  }
+  const minTop = Math.min(topbar.getBoundingClientRect().bottom + 8, window.innerHeight - dialogRect.height - 12);
+  top = Math.max(top, minTop, 12);
 
   dialogEl.style.left = `${Math.round(left)}px`;
   dialogEl.style.top = `${Math.round(top)}px`;
@@ -573,20 +665,97 @@ function unpinAndClose() {
 
 // Legend Renderer
 function renderLegend() {
+  const { tasks, sabotages, surveillance, features, vents } = currentMap;
+  const hotspots = surveillance.length || features.length
+    ? '<div class="legend-item"><span class="legend-ghost"></span>監視設備・マップの仕掛け（触ると説明）</div>'
+    : '';
   if (currentMode === 'crewmate') {
     legendEl.innerHTML = `
-      <div class="legend-item"><span class="legend-dot" style="background:#0ea5e9"></span>通常タスク</div>
-      <div class="legend-item"><span class="legend-dot" style="background:#10b981"></span>ビジュアルタスク（可視）</div>
-      <div class="legend-item"><span class="legend-ghost"></span>カメラ・管理室（周辺を触ると説明表示）</div>
+      ${tasks.some(task => !task.visual) ? '<div class="legend-item"><span class="legend-dot" style="background:#0ea5e9"></span>通常タスク</div>' : ''}
+      ${tasks.some(task => task.visual) ? '<div class="legend-item"><span class="legend-dot" style="background:#10b981"></span>ビジュアルタスク（可視）</div>' : ''}
+      ${hotspots}
     `;
   } else {
+    const critical = sabotages.filter(sab => sab.critical);
+    const timers = new Set(critical.map(sab => sab.timer));
+    const timer = critical[0]?.timer;
+    const criticalLabel = timers.size === 1 && timer ? `致命的サボタージュ（${timer}秒）` : '致命的サボタージュ';
     legendEl.innerHTML = `
-      <div class="legend-item"><span class="legend-dot" style="background:#e11d48"></span>通常サボタージュ</div>
-      <div class="legend-item"><span class="legend-dot" style="background:#dc2626; box-shadow:0 0 0 2px #fef08a"></span>致命的サボタージュ（30秒）</div>
-      <div class="legend-item"><span class="legend-dot" style="background:#d97706"></span>ドア閉鎖</div>
-      <div class="legend-item"><span class="legend-dot" style="background:#fb7185"></span>ベント（常に表示）</div>
-      <div class="legend-item"><span class="legend-ghost"></span>カメラ・管理室（周辺を触ると説明表示）</div>
+      ${sabotages.some(sab => !sab.critical && !sab.isDoor) ? '<div class="legend-item"><span class="legend-dot" style="background:#e11d48"></span>通常サボタージュ</div>' : ''}
+      ${critical.length ? `<div class="legend-item"><span class="legend-dot" style="background:#dc2626; box-shadow:0 0 0 2px #fef08a"></span>${criticalLabel}</div>` : ''}
+      ${sabotages.some(sab => sab.isDoor) ? '<div class="legend-item"><span class="legend-dot" style="background:#d97706"></span>ドア閉鎖</div>' : ''}
+      ${vents.length ? '<div class="legend-item"><span class="legend-dot" style="background:#fb7185"></span>ベント（点線は直接のつながり）</div>' : ''}
+      ${hotspots}
     `;
+  }
+  legendEl.hidden = legendEl.childElementCount === 0;
+}
+
+function renderMapRules({ name, nameJa, rules }) {
+  mapRulesTitle.textContent = `${name}（${nameJa}）`;
+  mapRules.replaceChildren();
+  const lines = [rules?.emergencyButton, rules?.criticalSabotages, ...(rules?.notes ?? [])].filter(Boolean);
+  for (const line of lines) {
+    const li = document.createElement('li');
+    li.textContent = line;
+    mapRules.appendChild(li);
+  }
+}
+
+function mapFromHash() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('map');
+  return maps.find(map => map.id === id) ?? maps[0];
+}
+
+function setMap(map) {
+  if (map === currentMap) return;
+  pinnedId = null;
+  closeDialog();
+  rulesModal.classList.add('hidden');
+
+  currentMap = map;
+  ventsById = new Map(map.vents.map(vent => [vent.id, vent]));
+  ventComponents = buildVentComponents(map.vents);
+
+  for (const button of mapPicker.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.map === map.id));
+  }
+  mapBadge.textContent = map.badge;
+  document.title = `Among Us マップガイド - ${map.name}`;
+  guideMap.setAttribute('aria-label', `${map.name} マップ`);
+  guideMap.setAttribute('viewBox', `0 0 ${map.viewBox.width} ${map.viewBox.height}`);
+  mapEmpty.hidden = [
+    ...Object.values(map.geometry), map.tasks, map.sabotages, map.surveillance, map.features, map.vents
+  ].some(items => items.length > 0);
+
+  renderBackground(map);
+  renderGeometry(map.geometry);
+  renderProps();
+  renderHotspots();
+  renderIcons();
+  renderAllVentLinks();
+  renderLegend();
+  renderMapRules(map);
+}
+
+function renderMapPicker() {
+  for (const map of maps) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'map-btn';
+    button.dataset.map = map.id;
+    button.setAttribute('aria-controls', 'guide-map');
+    button.textContent = map.name;
+    const nameJa = document.createElement('span');
+    nameJa.className = 'map-btn-ja';
+    nameJa.textContent = map.nameJa;
+    button.appendChild(nameJa);
+    button.addEventListener('click', () => {
+      setMap(map);
+      const hash = `#map=${map.id}`;
+      if (location.hash !== hash) history.replaceState(history.state, '', hash);
+    });
+    mapPicker.appendChild(button);
   }
 }
 
@@ -612,9 +781,11 @@ tabCrew.addEventListener('click', () => setMode('crewmate'));
 tabImp.addEventListener('click', () => setMode('impostor'));
 dialogCloseBtn.addEventListener('click', unpinAndClose);
 
-skeldMap.addEventListener('click', () => {
+guideMap.addEventListener('click', () => {
   if (pinnedId) unpinAndClose();
 });
+
+window.addEventListener('hashchange', () => setMap(mapFromHash()));
 
 rulesBtn.addEventListener('click', () => rulesModal.classList.remove('hidden'));
 rulesCloseBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
@@ -630,8 +801,5 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Initialize
-renderStars();
-renderProps();
-renderHotspots();
-renderIcons();
-renderLegend();
+renderMapPicker();
+setMap(mapFromHash());

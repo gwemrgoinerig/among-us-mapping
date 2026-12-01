@@ -3,7 +3,16 @@
 let rafId = null;
 let startTime = 0;
 
-function resolvePreviewType(id) {
+export const previewTypes = new Set([
+  'card', 'wiring', 'garbage', 'transfer', 'asteroids', 'chart', 'steering',
+  'o2filter', 'shields', 'fuel', 'divert', 'calibrate', 'align', 'reactorTask',
+  'manifolds', 'scan', 'sample', 'sabLights', 'sabComms', 'critical', 'sabDoor',
+  'camera', 'admin', 'vent', 'generic', 'keypad', 'switches', 'doorManual', 'vitals',
+  'doorlog', 'binoculars', 'ladder', 'platform', 'zipline', 'decon', 'button'
+]);
+
+function resolvePreviewType({ id, preview, critical, timer }) {
+  if (preview) return previewTypes.has(preview) ? preview : 'generic';
   if (id.includes('garbage') || id.includes('chute')) return 'garbage';
   if (id.includes('download') || id.includes('upload')) return 'transfer';
   if (id.includes('wiring')) return 'wiring';
@@ -24,22 +33,22 @@ function resolvePreviewType(id) {
 
   if (id === 'sab-lights') return 'sabLights';
   if (id === 'sab-comms') return 'sabComms';
-  if (id.startsWith('sab-o2')) return 'sabO2';
-  if (id.startsWith('sab-reactor')) return 'sabReactor';
+  if (id.startsWith('sab-o2') || id.startsWith('sab-reactor')) return 'critical';
   if (id.startsWith('door-')) return 'sabDoor';
 
   if (id.startsWith('cam-')) return 'camera';
   if (id === 'admin-table') return 'admin';
   if (id.startsWith('v-')) return 'vent';
-  return 'default';
+  if (critical && timer) return 'critical';
+  return 'generic';
 }
 
-export function startPreview(canvas, id) {
+export function startPreview(canvas, item) {
   stopPreview();
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
-  const type = resolvePreviewType(id);
+  const type = resolvePreviewType(item);
   startTime = performance.now();
 
   const render = (now) => {
@@ -50,7 +59,7 @@ export function startPreview(canvas, id) {
     ctx.fillStyle = '#090d16';
     ctx.fillRect(0, 0, w, h);
 
-    drawScene(ctx, w, h, type, t, p);
+    drawScene(ctx, w, h, type, t, p, item);
 
     // Subtle "LIVE PREVIEW" badge
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
@@ -72,7 +81,7 @@ export function stopPreview() {
   }
 }
 
-function drawScene(ctx, w, h, type, t, p) {
+function drawScene(ctx, w, h, type, t, p, item) {
   switch (type) {
     case 'card': {
       // Card reader slot
@@ -419,8 +428,7 @@ function drawScene(ctx, w, h, type, t, p) {
       break;
     }
 
-    case 'sabO2':
-    case 'sabReactor': {
+    case 'critical': {
       const flash = Math.sin(t * 10) > 0;
       if (flash) {
         ctx.fillStyle = 'rgba(220, 38, 38, 0.28)';
@@ -428,11 +436,13 @@ function drawScene(ctx, w, h, type, t, p) {
       }
       ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 20px sans-serif';
-      const sec = 30 - Math.floor(p * 30);
-      ctx.fillText(type === 'sabO2' ? `O2: ${sec}s` : `MELTDOWN: ${sec}s`, 82, 70);
+      const { timer, previewLabel = 'CRITICAL', previewHint = '' } = item;
+      const sec = timer - Math.floor(p * timer);
+      const label = timer ? `${previewLabel}: ${sec}s` : previewLabel;
+      ctx.fillText(label, 82, 70, w - 92);
       ctx.fillStyle = '#fef08a';
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(type === 'sabO2' ? '2箇所に暗証番号を入力!' : '2人同時に長押しで解除!', 84, 100);
+      ctx.fillText(previewHint, 84, 100, w - 94);
       break;
     }
 
@@ -500,6 +510,194 @@ function drawScene(ctx, w, h, type, t, p) {
       const iy = p < 0.5 ? 44 + p * 40 : 64 - (p - 0.5) * 40;
       ctx.fillStyle = '#f43f5e';
       ctx.fillRect(ix, iy, 16, 22);
+      break;
+    }
+
+    case 'keypad': {
+      const code = '52734';
+      const entered = Math.min(code.length, Math.floor(p * 7));
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(107, 24, 94, 102);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(code.slice(0, entered).padEnd(code.length, '·'), 132, 41);
+      for (let i = 0; i < 12; i++) {
+        const x = 119 + (i % 3) * 24;
+        const y = 48 + Math.floor(i / 3) * 18;
+        const key = '123456789×0✓'[i];
+        ctx.fillStyle = key === code[entered - 1] ? '#0369a1' : '#334155';
+        ctx.fillRect(x, y, 22, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(key, x + 8, y + 12);
+      }
+      break;
+    }
+
+    case 'switches': {
+      for (let i = 0; i < 5; i++) {
+        const x = 63 + i * 40;
+        const on = p * 6 > i + 1;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x, 36, 22, 68);
+        ctx.fillStyle = on ? '#4ade80' : '#f87171';
+        ctx.fillRect(x + 3, on ? 42 : 82, 16, 16);
+      }
+      break;
+    }
+
+    case 'doorManual': {
+      const pull = Math.min(1, p * 1.8);
+      const opening = Math.max(0, (p - 0.55) * 76);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(76, 27, 56 - opening, 78);
+      ctx.fillRect(135 + opening, 27, 56 - opening, 78);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(222, 32, 28, 68);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(226, 39 + 44 * pull, 20, 12);
+      break;
+    }
+
+    case 'vitals': {
+      for (let i = 0; i < 3; i++) {
+        const x = 42 + i * 76;
+        const alive = i !== 1 || p < 0.55;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x, 37, 70, 57);
+        ctx.strokeStyle = alive ? '#4ade80' : '#f87171';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 6, 60);
+        if (alive) {
+          const peak = x + 20 + (p * 18 + i * 5) % 18;
+          ctx.lineTo(peak - 5, 60);
+          ctx.lineTo(peak, 47);
+          ctx.lineTo(peak + 5, 70);
+        }
+        ctx.lineTo(x + 64, 60);
+        ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(alive ? 'ALIVE' : 'DEAD', x + 19, 85);
+      }
+      break;
+    }
+
+    case 'doorlog': {
+      const entries = ['青  北のセンサー', '黄  南西のセンサー', '赤  南東のセンサー'];
+      entries.slice(0, Math.min(entries.length, 1 + Math.floor(p * 3))).forEach((entry, i) => {
+        const y = 26 + i * 28;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(54, y, 200, 24);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(entry, 66, y + 16);
+      });
+      break;
+    }
+
+    case 'binoculars': {
+      for (const x of [116, 192]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, 66, 39, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#1e3a34';
+        ctx.fillRect(x - 39, 27, 78, 78);
+        ctx.fillStyle = '#647d54';
+        ctx.fillRect(x - 39, 73, 78, 32);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x - 38 + p * 72, 59, 13, 18);
+        ctx.restore();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'ladder': {
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(131, 24, 4, 86);
+      ctx.fillRect(174, 24, 4, 86);
+      for (let y = 32; y <= 104; y += 14) ctx.fillRect(135, y, 39, 3);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(146, 90 - p * 62, 16, 20);
+      break;
+    }
+
+    case 'platform': {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(37, 80, 53, 22);
+      ctx.fillRect(218, 80, 53, 22);
+      const x = 70 + p * 124;
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(x, 80, 44, 10);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x + 14, 59, 16, 21);
+      break;
+    }
+
+    case 'zipline': {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(44, 30);
+      ctx.lineTo(264, 82);
+      ctx.stroke();
+      const x = 52 + p * 204;
+      const y = 32 + p * 48;
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(x - 2, y, 4, 12);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x - 8, y + 10, 16, 20);
+      break;
+    }
+
+    case 'decon': {
+      const open = p < 0.25 || p > 0.75;
+      ctx.strokeStyle = '#64748b';
+      ctx.strokeRect(66, 36, 176, 60);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(66, 36, 11, p < 0.25 ? 15 : 60);
+      ctx.fillRect(231, 36, 11, p > 0.75 ? 15 : 60);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(78 + p * 136, 58, 15, 22);
+      if (!open) {
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+        for (let i = 0; i < 9; i++) {
+          ctx.beginPath();
+          ctx.arc(90 + i * 16, 46 + (p * 120 + i * 13) % 41, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'button': {
+      const pressed = p > 0.5;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(98, 75, 112, 27);
+      ctx.fillStyle = pressed ? '#be123c' : '#ef4444';
+      ctx.fillRect(127, pressed ? 66 : 56, 54, pressed ? 9 : 19);
+      ctx.fillStyle = pressed ? '#fef08a' : '#cbd5e1';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(pressed ? 'EMERGENCY MEETING' : 'PRESS BUTTON', pressed ? 91 : 110, 117);
+      break;
+    }
+
+    case 'generic': {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(item.glyph ?? '◆', w / 2, 72, w - 32);
+      ctx.restore();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(64, 93, 180, 10);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(64, 93, p * 180, 10);
       break;
     }
   }

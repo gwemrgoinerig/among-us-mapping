@@ -1,6 +1,78 @@
 // The Skeld マップデータ定義（タスク・サボタージュ・監視設備・ベント）
 
-export const CREW_TASKS = [
+const geometry = {
+  corridors: [
+    // Reactor vertical corridor
+    { shape: 'rect', x: 130, y: 155, width: 70, height: 410, rx: 8 },
+    // Reactor to Upper Engine
+    { shape: 'rect', x: 180, y: 135, width: 80, height: 55 },
+    // Reactor to Lower Engine
+    { shape: 'rect', x: 180, y: 530, width: 80, height: 55 },
+    // Upper Engine to Cafeteria (top corridor)
+    { shape: 'rect', x: 330, y: 130, width: 190, height: 58 },
+    // MedBay entrance
+    { shape: 'rect', x: 385, y: 170, width: 52, height: 55 },
+    // Security entrance
+    { shape: 'rect', x: 185, y: 325, width: 55, height: 65 },
+    // Lower Engine to Storage (bottom-left corridor)
+    { shape: 'rect', x: 330, y: 530, width: 195, height: 58 },
+    // Electrical entrance
+    { shape: 'rect', x: 395, y: 470, width: 55, height: 70 },
+    // Cafeteria to Admin/Storage vertical corridor
+    { shape: 'rect', x: 590, y: 290, width: 60, height: 190 },
+    // Admin entrance
+    { shape: 'rect', x: 640, y: 365, width: 55, height: 55 },
+    // Cafeteria to Weapons
+    { shape: 'rect', x: 705, y: 130, width: 135, height: 58 },
+    // Weapons to O2/Nav/Shields vertical corridor
+    { shape: 'rect', x: 880, y: 195, width: 58, height: 330 },
+    // O2 entrance
+    { shape: 'rect', x: 815, y: 265, width: 75, height: 55 },
+    // Nav entrance
+    { shape: 'rect', x: 928, y: 330, width: 55, height: 65 },
+    // Storage to Shields & Comms
+    { shape: 'rect', x: 650, y: 530, width: 185, height: 58 },
+    // Comms entrance
+    { shape: 'rect', x: 720, y: 575, width: 55, height: 45 },
+  ],
+  rooms: [
+    { id: 'reactor', name: '原子炉', enName: 'Reactor',
+      shape: 'path', d: 'M 65 215 L 145 215 L 145 505 L 65 505 L 50 465 L 50 255 Z', labelX: 98, labelY: 360, subLabelY: 378 },
+    { id: 'upper-engine', name: '上部エンジン', enName: 'Upper Engine',
+      shape: 'rect', x: 215, y: 90, width: 130, height: 115, rx: 14, labelX: 280, labelY: 143, subLabelY: 161 },
+    { id: 'lower-engine', name: '下部エンジン', enName: 'Lower Engine',
+      shape: 'rect', x: 215, y: 515, width: 130, height: 115, rx: 14, labelX: 280, labelY: 568, subLabelY: 586 },
+    { id: 'security', name: 'セキュリティ', enName: 'Security',
+      shape: 'rect', x: 225, y: 280, width: 95, height: 150, rx: 10, labelX: 272, labelY: 345, subLabelY: 363 },
+    { id: 'medbay', name: '医療室', enName: 'MedBay',
+      shape: 'rect', x: 355, y: 215, width: 130, height: 135, rx: 12, labelX: 420, labelY: 278, subLabelY: 296 },
+    { id: 'electrical', name: '電気室', enName: 'Electrical',
+      shape: 'rect', x: 355, y: 380, width: 135, height: 120, rx: 12, labelX: 422, labelY: 436, subLabelY: 454 },
+    { id: 'cafeteria', name: 'カフェテリア', enName: 'Cafeteria',
+      shape: 'polygon', points: '545,80 695,80 735,120 735,260 695,300 545,300 505,260 505,120', labelX: 620, labelY: 138, subLabelY: 155 },
+    { id: 'admin', name: '管理室', enName: 'Admin',
+      shape: 'rect', x: 680, y: 335, width: 135, height: 115, rx: 12, labelX: 748, labelY: 380, subLabelY: 398 },
+    { id: 'storage', name: '保管庫', enName: 'Storage',
+      shape: 'polygon', points: '520,465 660,465 675,480 675,625 650,650 535,650 510,625 510,480', labelX: 592, labelY: 553, subLabelY: 571 },
+    { id: 'weapons', name: 'ウェポンルーム', enName: 'Weapons',
+      shape: 'polygon', points: '825,85 950,85 985,125 985,190 950,220 825,220', labelX: 900, labelY: 148, subLabelY: 166 },
+    { id: 'o2', name: 'O2', enName: '酸素室',
+      shape: 'rect', x: 755, y: 245, width: 95, height: 90, rx: 10, labelX: 802, labelY: 286, subLabelY: 303 },
+    { id: 'navigation', name: 'ナビゲーション', enName: 'Navigation',
+      shape: 'polygon', points: '970,285 1110,320 1135,362 1110,405 970,440', labelX: 1040, labelY: 357, subLabelY: 375 },
+    { id: 'shields', name: 'シールド', enName: 'Shields',
+      shape: 'polygon', points: '825,495 950,495 975,525 975,605 940,635 825,635', labelX: 898, labelY: 560, subLabelY: 578 },
+    { id: 'comms', name: '通信室', enName: 'Communications',
+      shape: 'rect', x: 695, y: 590, width: 115, height: 90, rx: 10, labelX: 752, labelY: 632, subLabelY: 650 },
+  ],
+  decor: [
+    // Cafeteria Emergency Table
+    { roomId: 'cafeteria', shape: 'circle', cx: 620, cy: 190, r: 32, class: 'room-prop' },
+    { roomId: 'cafeteria', shape: 'circle', cx: 620, cy: 190, r: 10, fill: '#ef4444', opacity: 0.85 }
+  ]
+};
+
+const CREW_TASKS = [
   // カフェテリア
   {
     id: 'caf-garbage',
@@ -405,7 +477,7 @@ export const CREW_TASKS = [
   }
 ];
 
-export const IMPOSTOR_SABOTAGES = [
+const IMPOSTOR_SABOTAGES = [
   {
     id: 'sab-lights',
     room: '電気室 (Electrical)',
@@ -443,6 +515,9 @@ export const IMPOSTOR_SABOTAGES = [
     enName: 'Oxygen Depleted',
     category: '致命的サボタージュ（30秒）',
     critical: true,
+    timer: 30,
+    previewLabel: 'O2',
+    previewHint: '2箇所に暗証番号を入力!',
     isDoor: false,
     x: 802,
     y: 268,
@@ -458,6 +533,9 @@ export const IMPOSTOR_SABOTAGES = [
     enName: 'Oxygen Depleted (Admin)',
     category: '致命的サボタージュ（30秒）',
     critical: true,
+    timer: 30,
+    previewLabel: 'O2',
+    previewHint: '2箇所に暗証番号を入力!',
     isDoor: false,
     x: 712,
     y: 422,
@@ -473,6 +551,9 @@ export const IMPOSTOR_SABOTAGES = [
     enName: 'Reactor Meltdown',
     category: '致命的サボタージュ（30秒）',
     critical: true,
+    timer: 30,
+    previewLabel: 'MELTDOWN',
+    previewHint: '2人同時に長押しで解除!',
     isDoor: false,
     x: 112,
     y: 245,
@@ -488,6 +569,9 @@ export const IMPOSTOR_SABOTAGES = [
     enName: 'Reactor Meltdown (Lower)',
     category: '致命的サボタージュ（30秒）',
     critical: true,
+    timer: 30,
+    previewLabel: 'MELTDOWN',
+    previewHint: '2人同時に長押しで解除!',
     isDoor: false,
     x: 112,
     y: 475,
@@ -605,7 +689,7 @@ export const IMPOSTOR_SABOTAGES = [
 ];
 
 // 両モード共通：監視設備（透過ホットスポット）
-export const SURVEILLANCE_HOTSPOTS = [
+const SURVEILLANCE_HOTSPOTS = [
   {
     id: 'cam-monitor',
     kind: 'camera',
@@ -727,57 +811,66 @@ export const SURVEILLANCE_HOTSPOTS = [
 ];
 
 // インポスター専用：ベント情報（透過ホットスポット）
-export const VENT_GROUPS = {
-  'west-tri': {
-    label: '電気室 ⇔ 医療室 ⇔ セキュリティ（三角ネットワーク）',
-    color: '#fb7185'
-  },
-  'east-tri': {
-    label: 'カフェテリア ⇔ 管理室 ⇔ シールド〜ナビ通路（三角ネットワーク）',
-    color: '#fb7185'
-  },
-  'reac-up': {
-    label: '原子炉（上側） ⇔ 上部エンジン',
-    color: '#fb7185'
-  },
-  'reac-low': {
-    label: '原子炉（下側） ⇔ 下部エンジン',
-    color: '#fb7185'
-  },
-  'weap-nav': {
-    label: 'ウェポンルーム ⇔ ナビゲーション（上側）',
-    color: '#fb7185'
-  },
-  'shield-nav': {
-    label: 'シールド ⇔ ナビゲーション（下側）',
-    color: '#fb7185'
-  }
-};
+const VENT_NETWORKS = [
+  { id: 'west-tri', label: '電気室 ⇔ 医療室 ⇔ セキュリティ（三角ネットワーク）',
+    ventIds: ['v-elec', 'v-med', 'v-sec'] },
+  { id: 'east-tri', label: 'カフェテリア ⇔ 管理室 ⇔ シールド〜ナビ通路（三角ネットワーク）',
+    ventIds: ['v-caf', 'v-admin', 'v-hall'] },
+  { id: 'reac-up', label: '原子炉（上側） ⇔ 上部エンジン',
+    ventIds: ['v-reac-up', 'v-up-eng'] },
+  { id: 'reac-low', label: '原子炉（下側） ⇔ 下部エンジン',
+    ventIds: ['v-reac-low', 'v-low-eng'] },
+  { id: 'weap-nav', label: 'ウェポンルーム ⇔ ナビゲーション（上側）',
+    ventIds: ['v-weap', 'v-nav-up'] },
+  { id: 'shield-nav', label: 'シールド ⇔ ナビゲーション（下側）',
+    ventIds: ['v-shield', 'v-nav-low'] },
+];
 
-export const VENTS = [
+const VENTS = [
   // 電気・医療・セキュリティ三角
-  { id: 'v-elec', group: 'west-tri', room: '電気室', x: 376, y: 472 },
-  { id: 'v-med', group: 'west-tri', room: '医療室', x: 376, y: 242 },
-  { id: 'v-sec', group: 'west-tri', room: 'セキュリティ', x: 245, y: 404 },
+  { id: 'v-elec', room: '電気室', x: 376, y: 472, connects: ['v-med', 'v-sec'] },
+  { id: 'v-med', room: '医療室', x: 376, y: 242, connects: ['v-sec', 'v-elec'] },
+  { id: 'v-sec', room: 'セキュリティ', x: 245, y: 404, connects: ['v-elec', 'v-med'] },
 
   // カフェ・管理・通路三角
-  { id: 'v-caf', group: 'east-tri', room: 'カフェテリア', x: 702, y: 248 },
-  { id: 'v-admin', group: 'east-tri', room: '管理室', x: 702, y: 396 },
-  { id: 'v-hall', group: 'east-tri', room: 'シールド〜ナビ間通路', x: 910, y: 465 },
+  { id: 'v-caf', room: 'カフェテリア', x: 702, y: 248, connects: ['v-admin', 'v-hall'] },
+  { id: 'v-admin', room: '管理室', x: 702, y: 396, connects: ['v-hall', 'v-caf'] },
+  { id: 'v-hall', room: 'シールド〜ナビ間通路', x: 910, y: 465, connects: ['v-caf', 'v-admin'] },
 
   // 原子炉上・上部エンジン
-  { id: 'v-reac-up', group: 'reac-up', room: '原子炉（上側）', x: 72, y: 295 },
-  { id: 'v-up-eng', group: 'reac-up', room: '上部エンジン', x: 240, y: 174 },
+  { id: 'v-reac-up', room: '原子炉（上側）', x: 72, y: 295, connects: ['v-up-eng'] },
+  { id: 'v-up-eng', room: '上部エンジン', x: 240, y: 174, connects: ['v-reac-up'] },
 
   // 原子炉下・下部エンジン
-  { id: 'v-reac-low', group: 'reac-low', room: '原子炉（下側）', x: 72, y: 425 },
-  { id: 'v-low-eng', group: 'reac-low', room: '下部エンジン', x: 240, y: 545 },
+  { id: 'v-reac-low', room: '原子炉（下側）', x: 72, y: 425, connects: ['v-low-eng'] },
+  { id: 'v-low-eng', room: '下部エンジン', x: 240, y: 545, connects: ['v-reac-low'] },
 
   // ウェポンルーム・ナビ上
-  { id: 'v-weap', group: 'weap-nav', room: 'ウェポンルーム', x: 952, y: 190 },
-  { id: 'v-nav-up', group: 'weap-nav', room: 'ナビゲーション（上側）', x: 1038, y: 318 },
+  { id: 'v-weap', room: 'ウェポンルーム', x: 952, y: 190, connects: ['v-nav-up'] },
+  { id: 'v-nav-up', room: 'ナビゲーション（上側）', x: 1038, y: 318, connects: ['v-weap'] },
 
   // シールド・ナビ下
-  { id: 'v-shield', group: 'shield-nav', room: 'シールド', x: 945, y: 525 },
-  { id: 'v-nav-low', group: 'shield-nav', room: 'ナビゲーション（下側）', x: 1038, y: 408 }
+  { id: 'v-shield', room: 'シールド', x: 945, y: 525, connects: ['v-nav-low'] },
+  { id: 'v-nav-low', room: 'ナビゲーション（下側）', x: 1038, y: 408, connects: ['v-shield'] }
 ];
+
+export default {
+  id: 'skeld',
+  name: 'The Skeld',
+  nameJa: 'スケルド',
+  badge: 'THE SKELD',
+  viewBox: { width: 1200, height: 720 },
+  theme: { inner: '#11192e', outer: '#050811', stars: true, grid: true },
+  rules: {
+    emergencyButton: 'カフェテリアの緊急会議ボタン',
+    criticalSabotages: '致命的サボタージュ（原子炉・O2）が起きたら最優先で解除しよう。',
+    notes: []
+  },
+  geometry,
+  tasks: CREW_TASKS,
+  sabotages: IMPOSTOR_SABOTAGES,
+  surveillance: SURVEILLANCE_HOTSPOTS,
+  features: [],
+  vents: VENTS,
+  ventNetworks: VENT_NETWORKS
+};

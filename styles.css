@@ -70,6 +70,47 @@ body {
   white-space: nowrap;
 }
 
+.map-picker {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.map-btn {
+  flex: 1 0 auto;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.map-btn-ja {
+  display: block;
+  font-size: 10px;
+}
+
+.map-btn:hover,
+.map-btn[aria-pressed="true"] {
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+
+.map-btn[aria-pressed="true"] {
+  border-color: var(--crew-color);
+}
+
+.map-btn:focus-visible {
+  outline: 2px solid var(--gold-color);
+  outline-offset: -2px;
+}
+
 /* Mode Switch Tabs */
 .mode-tabs {
   display: flex;
@@ -194,7 +235,7 @@ body {
   justify-content: center;
 }
 
-#skeld-map {
+#guide-map {
   width: 100%;
   height: 100%;
   max-width: 100%;
@@ -203,6 +244,14 @@ body {
   border: 1px solid var(--border-subtle);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
   user-select: none;
+}
+
+.map-empty {
+  position: absolute;
+  padding: 0 12px;
+  color: #e2e8f0;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* SVG Map Styling */
@@ -368,6 +417,10 @@ body {
   pointer-events: none;
 }
 
+.map-legend[hidden] {
+  display: none;
+}
+
 .legend-item {
   display: flex;
   align-items: center;
@@ -393,6 +446,8 @@ body {
   position: fixed;
   width: 340px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
   background: rgba(15, 23, 42, 0.97);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(148, 163, 184, 0.35);
@@ -598,7 +653,8 @@ body {
   margin-bottom: 6px;
 }
 
-.rule-flow ol {
+.rule-flow ol,
+.rule-flow ul {
   padding-left: 20px;
   font-size: 12.5px;
   line-height: 1.6;
@@ -615,18 +671,32 @@ body {
   color: #bae6fd;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1100px) {
   .topbar {
     height: auto;
     padding: 8px 12px;
     flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  .map-picker {
+    width: 100%;
+  }
+  .map-btn {
+    padding-inline: 6px;
   }
   .brand h1 {
     font-size: 14px;
   }
   .tab-btn {
-    padding: 6px 12px;
+    padding: 6px 7px;
+    gap: 4px;
     font-size: 12px;
+  }
+  .rules-btn {
+    padding-inline: 8px;
   }
   .map-legend {
     display: none;

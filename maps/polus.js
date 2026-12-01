@@ -2,7 +2,7 @@
 const geometry = {
   corridors: [
     // 北の広場とドロップシップのランプ
-    { shape: 'polygon', points: '348,290 438,252 519,264 583,260 646,228 701,227 782,278 796,328 727,339 683,301 609,311 520,327 455,323 403,349 348,344' },
+    { shape: 'polygon', points: '348,290 438,252 519,264 583,260 646,228 701,227 748,226 775,248 782,278 796,328 727,339 683,301 609,311 520,327 455,323 403,349 348,344' },
     { shape: 'polygon', points: '507,215 562,215 574,284 495,284' },
     // 北の広場から左右の耐震装置へ
     { shape: 'polygon', points: '153,133 229,142 346,225 400,281 401,312 377,310 377,287 350,251 207,180 153,179' },
@@ -123,12 +123,16 @@ const geometry = {
     { shape: 'path', d: 'M1048 432L1077 413 1120 435 1124 454 1098 479 1066 475 1043 461Z', fill: '#ec8c49' },
     { shape: 'path', d: 'M1264 550Q1286 530 1311 544L1311 586Q1284 591 1263 572Z', fill: '#d9e4f0', opacity: 0.24 },
     { shape: 'path', d: 'M883 824Q918 802 950 816L976 844H871Z', fill: '#d9e4f0', opacity: 0.24 },
-    // コクピット窓、発電区画の柵、樹木、砲台、会議卓
+    // コクピット窓、樹木、砲台、会議卓
     { roomId: 'dropship', shape: 'path', d: 'M471 68L488 52H580L597 68L584 77H484Z', fill: '#7891ab', opacity: 0.38 },
-    { roomId: 'electrical', shape: 'path', d: 'M253 350H359V397H253V374', fill: 'none', stroke: '#9aadc0', 'stroke-width': 2, 'stroke-dasharray': '5 4' },
     { roomId: 'o2', shape: 'path', d: 'M45 536L58 514 70 536H62L74 549H42L53 536Z', fill: '#678775', opacity: 0.85 },
     { shape: 'path', d: 'M262 725L280 712 301 727V744L279 751 252 735Z', class: 'room-prop' },
     { roomId: 'office', shape: 'circle', cx: 611, cy: 543, r: 28, class: 'room-prop' },
+    // 発電区画の柵とドリル区画の壁。唯一の開口に D1・D9 を置く
+    { roomId: 'electrical', shape: 'path', d: 'M252 358H246V398H359V358H278',
+      fill: 'none', stroke: '#7c91a7', 'stroke-width': 3 },
+    { roomId: 'laboratory', shape: 'path', d: 'M837 300H819V221H892V300H869',
+      fill: 'none', stroke: '#7c91a7', 'stroke-width': 3 },
     // 扉のない戸口では、通路に重なる敷居の線を開ける
     { shape: 'rect', x: 512, y: 227, width: 47, height: 8, class: 'corridor', style: 'stroke: none' },
     { shape: 'rect', x: 165, y: 379, width: 11, height: 25, class: 'corridor', style: 'stroke: none' },
@@ -137,7 +141,7 @@ const geometry = {
     { shape: 'rect', x: 686, y: 678, width: 39, height: 8, class: 'corridor', style: 'stroke: none' },
     { shape: 'rect', x: 1095, y: 232, width: 29, height: 27, class: 'corridor', style: 'stroke: none' },
     // 12枚の封鎖扉。アイコンは妨害グループごとに1つ
-    { shape: 'path', d: 'M374 299v28 M253 357h24 M178 454h33 M177 576h36 M236 665v30 M404 652h31 M350 586v20 M897 532v32 M552 672v36 M818 289h27 M773 300v25 M554 350v28',
+    { shape: 'path', d: 'M374 299v28 M252 358h26 M178 454h33 M177 576h36 M236 665v30 M404 652h31 M350 586v20 M897 532v32 M552 672v36 M837 300h32 M773 300v25 M554 350v28',
       fill: 'none', stroke: '#9aaec1', 'stroke-width': 5, 'stroke-linecap': 'round' },
     // 除染室の4枚の戸
     { shape: 'path', d: 'M1165 318v26 M1210 397h29 M738 751h28 M828 780v24',
@@ -150,18 +154,18 @@ const short = 'ショートタスク';
 const long = 'ロングタスク';
 
 const wiring = {
-  name: '配線を修理する',
+  name: '配線修理',
   enName: 'Fix Wiring',
   type: common,
   visual: false,
   glyph: '⚡',
   preview: 'wiring',
-  description: '左右の同じ色・形の電線をつなぎます。電気室 → 酸素ルーム → オフィス → 上部除染室 → 研究室入口側 → トイレの順で、割り当てられた3か所を回ります。',
+  description: '左右の同じ色・形の電線をつなぎます。電気室 → 酸素ルーム → オフィス → 上部除染室 → 研究室（上部除染室の入口側） → 研究室（トイレ）の順で、割り当てられた3か所を回ります。',
   tip: '順番は決まっていますが、どの3か所を使うかはタスク一覧で確認しましょう。'
 };
 
 const download = {
-  name: 'データをダウンロードする',
+  name: 'データのダウンロード',
   enName: 'Download Data',
   type: long,
   visual: false,
@@ -205,7 +209,7 @@ const tasks = [
   // ドロップシップと北側の屋外
   {
     id: 'dropship-chart', roomId: 'dropship', room: 'ドロップシップ (Dropship)',
-    name: '船の進路を決める', enName: 'Chart Course', type: short, visual: false,
+    name: '航路設定', enName: 'Chart Course', type: short, visual: false,
     x: 506, y: 45, glyph: '📍', preview: 'chart',
     description: '画面の船をドラッグし、線に沿って経由点を順に通ります。',
     tip: '経由点が反応したのを確かめてから、次の点へ進みましょう。'
@@ -219,20 +223,20 @@ const tasks = [
   },
   {
     id: 'fuel-east', room: '屋外 (Outside) - ドロップシップ右側',
-    name: 'エンジンに燃料を補給する（右）', enName: 'Fuel Engines (Right)', type: long, visual: false,
-    x: 676, y: 207, glyph: '⛽', preview: 'fuel',
+    name: '燃料補給', enName: 'Fuel Engines (Right)', type: long, visual: false,
+    x: 711, y: 224, glyph: '⛽', preview: 'fuel',
     description: '保管庫で缶を満たしてから右側のエンジンへ運び、ボタンを長押しして給油します。次に保管庫で缶を満たし直します。',
     tip: '右側への給油が終わったら、保管庫に戻って左側の分を用意しましょう。'
   },
   {
     id: 'fuel-west', room: '屋外 (Outside) - ドロップシップ左側',
-    name: 'エンジンに燃料を補給する（左）', enName: 'Fuel Engines (Left)', type: long, visual: false,
+    name: '燃料補給', enName: 'Fuel Engines (Left)', type: long, visual: false,
     x: 346, y: 228, glyph: '⛽', preview: 'fuel',
     description: '右側に給油した後、保管庫で満たし直した缶を使い、左側のエンジンへ給油します。ボタンを長押しすると燃料が入ります。',
     tip: '左側の給油が最後の工程です。'
   },
   { ...weatherNode, id: 'weather-ca', room: '屋外 (Outside) - ドロップシップと研究室の間',
-    name: '気象ノードを修理する（CA）', type: short, x: 719, y: 238 },
+    name: '気象ノードを修理する（CA）', type: short, x: 750, y: 237 },
 
   // 西側の電気室・酸素ルーム・ボイラー室
   { ...wiring, id: 'electrical-wiring', roomId: 'electrical', room: '電気室 (Electrical)', x: 123, y: 288 },
@@ -255,10 +259,10 @@ const tasks = [
   },
   {
     id: 'o2-garbage', roomId: 'o2', room: '酸素ルーム (O2) - 主室',
-    name: 'ゴミ箱を空にする', enName: 'Empty Garbage', type: short, visual: false,
+    name: 'ゴミ出し', enName: 'Empty Garbage', type: short, visual: false,
     x: 181, y: 648, glyph: '🗑', preview: 'garbage',
     description: 'レバーを下に引き、画面内のゴミがすべて落ちるまで押さえます。作業はこの端末で完了します。',
-    tip: 'Polus で仲間に可視タスクを見てもらうなら、医務室のスキャンか小惑星の破壊を使いましょう。'
+    tip: '可視タスクが有効なら、医務室の「スキャンをする」かウェポンルームの「隕石を破壊する」を仲間に見てもらえます。'
   },
   {
     id: 'boiler-water-jug', roomId: 'boiler-room', room: 'ボイラー室 (Boiler Room) - 北西',
@@ -286,22 +290,22 @@ const tasks = [
   },
   {
     id: 'communications-upload', roomId: 'communications', room: '通信室 (Communications) - 北側',
-    name: 'データをアップロードする', enName: 'Upload Data', type: long, visual: false,
+    name: 'データのアップロード', enName: 'Upload Data', type: long, visual: false,
     x: 422, y: 488, glyph: '⬆', preview: 'transfer',
     description: '割り当てられた端末でダウンロードを終えた後、通信室で「Upload」を押し、転送完了まで待ちます。',
     tip: '通信室に寄るほかの用事とまとめると、遠回りを減らせます。'
   },
   {
     id: 'weapons-asteroids', roomId: 'weapons', room: 'ウェポンルーム (Weapons) - 西側',
-    name: '小惑星を一掃する', enName: 'Clear Asteroids', type: short, visual: true,
+    name: '隕石を破壊する', enName: 'Clear Asteroids', type: short, visual: true,
     x: 328, y: 696, glyph: '☄', preview: 'asteroids',
     description: '画面を横切る小惑星を狙い、合計20個を撃ち落とします。',
-    tip: '可視タスクが有効なら、仲間に建物の西側にある砲台の発射を見てもらえます。'
+    tip: '可視タスクが有効なら、ウェポンルームの西側にある砲台の発射を仲間に見てもらえます。'
   },
   { ...download, id: 'weapons-download', roomId: 'weapons', room: 'ウェポンルーム (Weapons) - 東側', x: 442, y: 696 },
   {
     id: 'storage-fuel', roomId: 'storage', room: '保管庫 (Storage)',
-    name: 'エンジンに燃料を補給する（燃料缶）', enName: 'Fuel Engines (Fuel Can)', type: long, visual: false,
+    name: '燃料補給', enName: 'Fuel Engines (Fuel Can)', type: long, visual: false,
     x: 652, y: 363, glyph: '⛽', preview: 'fuel',
     description: '保管庫でボタンを長押しして燃料缶を満たし、ドロップシップ右側のエンジンへ運びます。保管庫で補充して、今度は左側へ運びます。',
     tip: '保管庫 → 右側 → 保管庫 → 左側の4工程です。'
@@ -322,7 +326,7 @@ const tasks = [
   { ...wiring, id: 'office-wiring', roomId: 'office', room: 'オフィス (Office) - 西側', x: 532, y: 582 },
   {
     id: 'office-card', roomId: 'office', room: 'オフィス (Office) - 東側北壁',
-    name: 'カードをスワイプする', enName: 'Swipe Card', type: common, visual: false,
+    name: 'カードスワイプ', enName: 'Swipe Card', type: common, visual: false,
     x: 760, y: 519, glyph: '💳', preview: 'card',
     description: '財布からカードを取り出し、読み取り機の左から右へ一定の速さで通します。',
     tip: '失敗メッセージを見て、次のスワイプを少し速く、または遅くしてみましょう。'
@@ -334,7 +338,7 @@ const tasks = [
     description: '左の矢印を押して搭乗券を出し、裏返してから赤い読み取り面に置きます。',
     tip: '読み取れないときは、バーコードの面が見えているか確かめましょう。'
   },
-  { ...download, id: 'office-download', roomId: 'office', room: 'オフィス (Office) - 東側', x: 872, y: 566 },
+  { ...download, id: 'office-download', roomId: 'office', room: 'オフィス (Office) - 東側北壁、バイタルの右隣', x: 882, y: 526 },
   { ...waterValve, id: 'water-outside', room: '屋外 (Outside) - オフィス／管理室棟の南西',
     name: '水路を開く（屋外）', x: 582, y: 746 },
   { ...temperature, id: 'outside-temperature', room: '屋外 (Outside) - 溶岩溜まりのそば', x: 975, y: 491 },
@@ -343,8 +347,8 @@ const tasks = [
   {
     id: 'laboratory-drill', roomId: 'laboratory', room: '研究室 (Laboratory) - 西側のドリル区画',
     name: 'ドリルを修理する', enName: 'Repair Drill', type: short, visual: false,
-    x: 853, y: 239, glyph: '🛠', preview: 'generic',
-    description: 'パネルに出ている赤い感嘆符を、すべて消えるまで繰り返し押します。',
+    x: 870, y: 246, glyph: '🛠', preview: 'generic',
+    description: '研究室の西側にあるドリル区画へ南の扉から入ります。パネルの赤い感嘆符を、すべて消えるまで繰り返し押します。',
     tip: '1か所ずつ消していくと、残った印を見つけやすくなります。'
   },
   {
@@ -367,14 +371,14 @@ const tasks = [
   { ...wiring, id: 'upper-decon-wiring', roomId: 'upper-decontamination', room: '上部除染室 (Upper Decontamination) - 北壁', x: 1267, y: 328 },
   {
     id: 'medbay-sample', roomId: 'medbay', room: '医務室 (MedBay) - 北壁側',
-    name: 'サンプルを検査する', enName: 'Inspect Sample', type: long, visual: false,
+    name: 'サンプル検査', enName: 'Inspect Sample', type: long, visual: false,
     x: 1148, y: 207, glyph: '🧪', preview: 'sample',
     description: 'ボタンを押して検査を始めます。60秒後に同じ端末に戻り、赤くなった試験管の下のボタンを押します。',
     tip: '待ち時間に研究室の別のタスクを済ませましょう。'
   },
   {
     id: 'medbay-scan', roomId: 'medbay', room: '医務室 (MedBay) - 東側の丸い台',
-    name: 'スキャンを実行する', enName: 'Submit Scan', type: short, visual: true,
+    name: 'スキャンをする', enName: 'Submit Scan', type: short, visual: true,
     x: 1244, y: 254, glyph: '✚', preview: 'scan',
     description: '円形の台に乗り、約10秒間スキャンが完了するのを待ちます。台は1人ずつ使います。',
     tip: '可視タスクが有効なら、そばにいる仲間にもスキャンの光が見えます。'
@@ -385,14 +389,14 @@ const tasks = [
   // 標本室
   {
     id: 'specimen-reactor', roomId: 'specimen-room', room: '標本室 (Specimen Room) - 北西側',
-    name: '原子炉を起動する', enName: 'Start Reactor', type: long, visual: false,
+    name: '原子炉の起動', enName: 'Start Reactor', type: long, visual: false,
     x: 1071, y: 605, glyph: '⚛', preview: 'reactorTask',
     description: '左の画面で光るマスの順番を覚え、右のボタンで同じ順番を入力します。光るマスが1つずつ増え、5段階で完了します。',
     tip: 'それまでの順番を思い出しながら、最後に追加されたマスを覚えましょう。'
   },
   {
     id: 'specimen-manifolds', roomId: 'specimen-room', room: '標本室 (Specimen Room) - 西側',
-    name: 'マニホールドをアンロックする', enName: 'Unlock Manifolds', type: short, visual: false,
+    name: 'パネルのロック解除', enName: 'Unlock Manifolds', type: short, visual: false,
     x: 1057, y: 651, glyph: '🔢', preview: 'manifolds',
     description: '並びがばらばらになっているボタンを、1から10まで順番に押します。',
     tip: 'ボタンを押しながら次に押す数字を探すと、スムーズに進められます。'
@@ -416,7 +420,7 @@ const seismic = {
   preview: 'critical',
   previewLabel: 'SEISMIC',
   previewHint: '左右で2人同時に長押し！',
-  effect: '60秒のカウントダウンが始まり、時間内に解除できなければインポスターの勝利になります。'
+  effect: '60秒のカウントダウンが始まり、時間内に解除できなければインポスターの勝利になります。死体の通報で会議が始まると、耐震装置の故障も解除されます。'
 };
 
 const doorSabotage = {
@@ -447,21 +451,21 @@ const sabotages = [
     name: '停電', enName: 'Fix Lights', category: '視界妨害', critical: false, isDoor: false,
     x: 324, y: 375, glyph: '💡', preview: 'sabLights',
     effect: 'クルーの視界が狭くなります。インポスターの視界は維持されます。',
-    howToFix: '電気室東側の柵内にある遮断器を1人で操作し、スイッチ上のランプをすべて緑にそろえます。',
+    howToFix: '電気室東側の発電区画に柵の扉から入り、遮断器を1人で操作してランプをすべて緑にそろえます。',
     tip: '屋外を横断するクルー同士の視認を難しくし、発電区画に人を集められます。'
   },
   {
     id: 'sab-comms', room: '屋外 (Outside) - 通信室北東のアンテナ',
     name: '通信妨害', enName: 'Comms Sabotaged', category: '情報妨害', critical: false, isDoor: false,
     x: 466, y: 473, glyph: '📡', preview: 'sabComms',
-    effect: 'クルーのタスク一覧が隠れ、アドミン・監視カメラ・バイタルが使えなくなります。タスク端末は操作できます。',
+    effect: 'クルーのタスク一覧と案内の矢印が消え、アドミン・監視カメラ・バイタルが使えなくなります。エンジニアはベントを使えません。タスク端末は引き続き操作できます。',
     howToFix: '通信室の北東にある屋外アンテナを1人で調べ、ダイヤルを回して波形が重なり赤ランプが消える位置に合わせます。',
-    tip: 'カメラで移動を追われているときや、バイタルで死亡時刻を確認されそうなときに使えます。'
+    tip: 'カメラで移動を追われているときや、バイタルで生存（OK）から死亡（DED）に変わる瞬間を見られそうなときに使えます。'
   },
   {
     ...doorSabotage, id: 'door-electrical', roomId: 'electrical', room: '電気室 (Electrical)',
     name: 'ドア閉鎖（電気室）', x: 349, y: 313,
-    effect: '屋外への東口、発電区画への扉、酸素ルームへの廊下の北扉を閉めます。',
+    effect: '電気室の東口、発電区画の柵の出入口、酸素ルームへの廊下の北扉を閉めます。',
     tip: '停電時に重ねると、遮断器までの移動に手間をかけられます。'
   },
   {
@@ -496,9 +500,9 @@ const sabotages = [
   },
   {
     ...doorSabotage, id: 'door-laboratory', roomId: 'laboratory', room: '研究室 (Laboratory)',
-    name: 'ドア閉鎖（研究室）', x: 792, y: 312,
-    effect: '研究室棟の西入口とドリル側の扉を閉めます。上部除染室のドアは別の仕組みで動きます。',
-    tip: '研究室への地上の入口を遅らせられます。標本室側から除染室を通る経路も意識しましょう。'
+    name: 'ドア閉鎖（研究室）', x: 816, y: 314,
+    effect: '研究室の西入口と、ドリル区画の南側にある出入口を閉めます。上部除染室のドアは除染の手順に沿って動きます。',
+    tip: '研究室の西入口で足止めできます。標本室から上部除染室を通って研究室へ入る経路も意識しましょう。'
   }
 ];
 
@@ -509,7 +513,6 @@ const camera = {
   badge: '監視カメラ',
   glyph: '📹',
   details: [
-    '地図のマーカーはカメラ位置の目安です。',
     'セキュリティルームのモニターで、この方向の映像に切り替えられます。',
     '通信妨害中は映像を確認できません。'
   ]
@@ -523,38 +526,38 @@ const surveillance = [
     badge: '監視設備（共通）', glyph: '📹',
     description: 'セキュリティルームの端末で、屋外の6方向の映像をリアルタイムで確認できます。左右の矢印で1画面ずつ切り替えます。',
     details: [
-      '映像は East、Central、Northeast、South、Southwest、Northwest の6方向です。',
+      '映像は East、Central、Northeast、South、Southwest、Northwest の6方向です。地図のカメラマーカーは設置位置の目安です。',
       '停電中も映像を見られます。通信妨害中はモニターを使えません。',
       '入口を通ったプレイヤーがどちらへ向かったか、次の映像と合わせて確認しましょう。'
     ]
   },
   {
-    ...camera, id: 'cam-east', cx: 926, cy: 542,
+    ...camera, id: 'cam-east', cx: 928, cy: 512,
     title: '監視カメラ（東）', subtitle: 'Camera - East',
     description: 'オフィス東口の外と、溶岩溜まりへ向かう屋外の道を映します。'
   },
   {
-    ...camera, id: 'cam-central', cx: 506, cy: 473,
+    ...camera, id: 'cam-central', cx: 492, cy: 512,
     title: '監視カメラ（中央）', subtitle: 'Camera - Central',
-    description: '通信室とオフィス西側の間の屋外を映します。保管庫の南からオフィスへ向かう人も確認できます。'
+    description: '通信室とオフィスの西側の間にある屋外の道を映します。'
   },
   {
-    ...camera, id: 'cam-northeast', cx: 787, cy: 267,
+    ...camera, id: 'cam-northeast', cx: 786, cy: 282,
     title: '監視カメラ（北東）', subtitle: 'Camera - Northeast',
     description: '研究室西側の入口と、その手前の屋外を映します。'
   },
   {
-    ...camera, id: 'cam-south', cx: 551, cy: 652,
+    ...camera, id: 'cam-south', cx: 560, cy: 653,
     title: '監視カメラ（南）', subtitle: 'Camera - South',
     description: 'オフィス西側から管理室・屋外へ続く動線を映します。'
   },
   {
-    ...camera, id: 'cam-southwest', cx: 175, cy: 720,
+    ...camera, id: 'cam-southwest', cx: 177, cy: 725,
     title: '監視カメラ（南西）', subtitle: 'Camera - Southwest',
     description: '酸素ルーム南東と、ボイラー室側の屋外を映します。'
   },
   {
-    ...camera, id: 'cam-northwest', cx: 398, cy: 287,
+    ...camera, id: 'cam-northwest', cx: 387, cy: 286,
     title: '監視カメラ（北西）', subtitle: 'Camera - Northwest',
     description: '電気室東口の外と、ドロップシップ左側の屋外へ向かう道を映します。'
   },
@@ -565,7 +568,7 @@ const surveillance = [
     badge: '監視設備（共通）', preview: 'admin',
     description: '管理室の卓を使うと、表示対象の部屋に今何人いるかが分かります。プレイヤーの名前や色は表示されません。',
     details: [
-      '屋外や廊下は表示されず、ボイラー室や除染室にも個別の人数表示がありません。',
+      '屋外や廊下は表示されず、ボイラー室・上部除染室・下部除染室にも個別の人数表示がありません。',
       '死体も表示の対象です。バイタルで死亡を確認した直後の人数と照合すると、探す場所を絞れます。',
       '通信妨害中は使えません。'
     ]
@@ -577,8 +580,8 @@ const surveillance = [
     badge: '監視設備（共通）', preview: 'vitals',
     description: 'オフィス東側で各プレイヤーの生存状況を色ごとに確認できます。',
     details: [
-      'OK は生存、DEAD は今のラウンド中の死亡、D/C は離脱や以前の会議までの脱落を示します。',
-      '表示が DEAD に変わった時刻を覚えておくと、会議で目撃情報と照合できます。',
+      'OK は生存、DED は今のラウンド中の死亡、D/C は離脱や以前の会議までの脱落を示します。',
+      '生存（OK）から死亡（DED）に変わる瞬間を見たら、会議で目撃情報と照合しましょう。',
       '通信妨害中は使えません。'
     ]
   }
@@ -591,7 +594,8 @@ const features = [
     badge: 'マップの仕掛け', preview: 'button',
     description: 'オフィス西側のテーブルでボタンを押すと、緊急会議を開けます。',
     details: [
-      '耐震装置故障・停電・通信妨害の最中はボタンが使えません。死体の通報からは会議を開けます。',
+      '致命的なサボタージュである耐震装置の故障中はボタンを押せません。停電・通信妨害の最中も押せません。',
+      '死体の通報でも会議を開けます。通報で会議が始まると、耐震装置の故障は解除されます。',
       '1人が押せる回数と会議後の待ち時間はロビー設定に従います。'
     ]
   },
@@ -600,7 +604,7 @@ const features = [
     title: '試合開始地点', subtitle: 'Starting Spawn - Dropship',
     badge: '出現地点', glyph: '🚀',
     description: '試合開始時は、全員がマップ北のドロップシップ内に出現します。南のランプから屋外に出られます。',
-    details: ['標準の Classic では出現地点は固定です。鍵や進路のタスクがあれば、船を出る前に済ませられます。']
+    details: ['標準の Classic では出現地点は固定です。「鍵を差し込む」や「航路設定」はドロップシップを出る前に済ませられます。']
   },
   {
     id: 'spawn-office', roomId: 'office', kind: 'spawn', shape: 'circle', cx: 662, cy: 550, r: 15,
@@ -613,14 +617,14 @@ const features = [
     id: 'upper-decon', roomId: 'upper-decontamination', kind: 'decon', shape: 'circle', cx: 1200, cy: 330, r: 15,
     title: '上部除染室', subtitle: 'Upper Decontamination - Laboratory',
     badge: 'マップの仕掛け', preview: 'decon',
-    description: '研究室の東側から標本室へ向かう除染室です。扉を操作して入り、霧が出た後に反対側の扉が開いたら通れます。',
+    description: '上部除染室は研究室の東側から標本室へ向かう途中にあります。扉を操作して入り、霧が出た後に反対側の扉が開いたら通れます。',
     details: ['標本室まで南に長い屋内通路が続きます。移動前に標本室で行うタスクをまとめて確認しましょう。']
   },
   {
     id: 'lower-decon', roomId: 'lower-decontamination', kind: 'decon', shape: 'circle', cx: 769, cy: 812, r: 14,
     title: '下部除染室', subtitle: 'Lower Decontamination - Admin',
     badge: 'マップの仕掛け', preview: 'decon',
-    description: '管理室の南側から標本室へ通じる除染室です。霧が出た後、反対側の扉が開くと東へ進めます。',
+    description: '下部除染室は管理室の南側から標本室へ通じます。霧が出た後、反対側の扉が開くと東へ進めます。',
     details: ['標本室に着いた後は同じ道で戻るか、上部除染室を通って研究室へ抜けられます。']
   },
   {
@@ -630,7 +634,7 @@ const features = [
     description: '封鎖された扉は、近づいて操作し、8個のうち赤い4個のスイッチを切り替えると開けられます。',
     details: [
       'この西口を含め、電気室・酸素ルーム・ウェポンルーム・通信室・オフィス・研究室・保管庫の計12枚が封鎖の対象です。',
-      '開けるには手動での操作が必要です。除染室の扉は除染の手順に沿って動きます。'
+      '開けるには手動での操作が必要です。上部除染室と下部除染室の扉は除染の手順に沿って動きます。'
     ]
   },
   {

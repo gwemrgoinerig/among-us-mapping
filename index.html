@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Among Us マップガイド - The Skeld</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">THE SKELD</span>
+      <h1>Among Us マップガイド</h1>
+    </div>
+
+    <nav class="mode-tabs" role="tablist" aria-label="陣営切り替え">
+      <button
+        id="tab-crewmate"
+        class="tab-btn active"
+        role="tab"
+        aria-selected="true"
+        data-mode="crewmate"
+      >
+        <svg class="tab-char" viewBox="0 0 32 32" aria-hidden="true">
+          <!-- Crewmate backpack -->
+          <rect x="4" y="11" width="6" height="13" rx="3" fill="#0284c7" stroke="#0f172a" stroke-width="1.8" />
+          <!-- Crewmate body -->
+          <path d="M9 11 C9 5 23 5 23 11 L23 26 C23 28 19 28 19 26 L19 23 L14 23 L14 26 C14 28 9 28 9 26 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1.8" />
+          <!-- Visor -->
+          <rect x="13" y="9" width="11" height="7" rx="3.5" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+          <ellipse cx="20" cy="11.5" rx="2.5" ry="1" fill="#ffffff" opacity="0.85" />
+        </svg>
+        クルー（タスク）
+      </button>
+      <button
+        id="tab-impostor"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        data-mode="impostor"
+      >
+        <svg class="tab-char" viewBox="0 0 32 32" aria-hidden="true">
+          <!-- Impostor backpack -->
+          <rect x="4" y="11" width="6" height="13" rx="3" fill="#be123c" stroke="#0f172a" stroke-width="1.8" />
+          <!-- Impostor body -->
+          <path d="M9 11 C9 5 23 5 23 11 L23 26 C23 28 19 28 19 26 L19 23 L14 23 L14 26 C14 28 9 28 9 26 Z" fill="#f43f5e" stroke="#0f172a" stroke-width="1.8" />
+          <!-- Visor -->
+          <rect x="13" y="9" width="11" height="7" rx="3.5" fill="#fecdd3" stroke="#0f172a" stroke-width="1.5" />
+          <!-- Angry brow / sharp gleam -->
+          <path d="M13 8.5 L23 11" stroke="#881337" stroke-width="2" stroke-linecap="round" />
+          <circle cx="26" cy="21" r="2.2" fill="#fda4af" opacity="0.9" />
+          <path d="M23 18 L28 15 L26 20 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="1" />
+        </svg>
+        インポスター（妨害）
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btn-rules" class="rules-btn" type="button">
+        <span>?</span> 基本ルール
+      </button>
+    </div>
+  </header>
+
+  <main class="map-stage">
+    <div class="map-wrapper" id="map-wrapper">
+      <!-- The Skeld Interactive SVG Map -->
+      <svg
+        id="skeld-map"
+        viewBox="0 0 1200 720"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="The Skeld マップ"
+      >
+        <defs>
+          <radialGradient id="space-bg" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#11192e" />
+            <stop offset="100%" stop-color="#050811" />
+          </radialGradient>
+          <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <pattern id="grid-pattern" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(148, 163, 184, 0.06)" stroke-width="1" />
+          </pattern>
+        </defs>
+
+        <!-- Space Background & Stars -->
+        <rect width="1200" height="720" fill="url(#space-bg)" />
+        <rect width="1200" height="720" fill="url(#grid-pattern)" />
+        <g id="stars-layer" opacity="0.55"></g>
+
+        <!-- Ship Hull / Corridors Layer -->
+        <g id="corridors-layer">
+          <!-- Reactor vertical corridor -->
+          <rect x="130" y="155" width="70" height="410" rx="8" class="corridor" />
+          <!-- Reactor to Upper Engine -->
+          <rect x="180" y="135" width="80" height="55" class="corridor" />
+          <!-- Reactor to Lower Engine -->
+          <rect x="180" y="530" width="80" height="55" class="corridor" />
+          <!-- Upper Engine to Cafeteria (top corridor) -->
+          <rect x="330" y="130" width="190" height="58" class="corridor" />
+          <!-- MedBay entrance -->
+          <rect x="385" y="170" width="52" height="55" class="corridor" />
+          <!-- Security entrance -->
+          <rect x="185" y="325" width="55" height="65" class="corridor" />
+          <!-- Lower Engine to Storage (bottom-left corridor) -->
+          <rect x="330" y="530" width="195" height="58" class="corridor" />
+          <!-- Electrical entrance -->
+          <rect x="395" y="470" width="55" height="70" class="corridor" />
+          <!-- Cafeteria to Admin/Storage vertical corridor -->
+          <rect x="590" y="290" width="60" height="190" class="corridor" />
+          <!-- Admin entrance -->
+          <rect x="640" y="365" width="55" height="55" class="corridor" />
+          <!-- Cafeteria to Weapons -->
+          <rect x="705" y="130" width="135" height="58" class="corridor" />
+          <!-- Weapons to O2/Nav/Shields vertical corridor -->
+          <rect x="880" y="195" width="58" height="330" class="corridor" />
+          <!-- O2 entrance -->
+          <rect x="815" y="265" width="75" height="55" class="corridor" />
+          <!-- Nav entrance -->
+          <rect x="928" y="330" width="55" height="65" class="corridor" />
+          <!-- Storage to Shields & Comms -->
+          <rect x="650" y="530" width="185" height="58" class="corridor" />
+          <!-- Comms entrance -->
+          <rect x="720" y="575" width="55" height="45" class="corridor" />
+        </g>
+
+        <!-- Rooms Layer -->
+        <g id="rooms-layer">
+          <!-- Reactor -->
+          <path d="M 65 215 L 145 215 L 145 505 L 65 505 L 50 465 L 50 255 Z" class="room" data-room="reactor" />
+          <text x="98" y="360" class="room-label">原子炉</text>
+          <text x="98" y="378" class="room-sublabel">Reactor</text>
+
+          <!-- Upper Engine -->
+          <rect x="215" y="90" width="130" height="115" rx="14" class="room" data-room="upper-engine" />
+          <text x="280" y="143" class="room-label">上部エンジン</text>
+          <text x="280" y="161" class="room-sublabel">Upper Engine</text>
+
+          <!-- Lower Engine -->
+          <rect x="215" y="515" width="130" height="115" rx="14" class="room" data-room="lower-engine" />
+          <text x="280" y="568" class="room-label">下部エンジン</text>
+          <text x="280" y="586" class="room-sublabel">Lower Engine</text>
+
+          <!-- Security -->
+          <rect x="225" y="280" width="95" height="150" rx="10" class="room" data-room="security" />
+          <text x="272" y="345" class="room-label">セキュリティ</text>
+          <text x="272" y="363" class="room-sublabel">Security</text>
+
+          <!-- MedBay -->
+          <rect x="355" y="215" width="130" height="135" rx="12" class="room" data-room="medbay" />
+          <text x="420" y="278" class="room-label">医療室</text>
+          <text x="420" y="296" class="room-sublabel">MedBay</text>
+
+          <!-- Electrical -->
+          <rect x="355" y="380" width="135" height="120" rx="12" class="room" data-room="electrical" />
+          <text x="422" y="436" class="room-label">電気室</text>
+          <text x="422" y="454" class="room-sublabel">Electrical</text>
+
+          <!-- Cafeteria -->
+          <polygon points="545,80 695,80 735,120 735,260 695,300 545,300 505,260 505,120" class="room" data-room="cafeteria" />
+          <!-- Cafeteria Emergency Table -->
+          <circle cx="620" cy="190" r="32" class="room-prop" />
+          <circle cx="620" cy="190" r="10" fill="#ef4444" opacity="0.85" />
+          <text x="620" y="138" class="room-label">カフェテリア</text>
+          <text x="620" y="155" class="room-sublabel">Cafeteria</text>
+
+          <!-- Admin -->
+          <rect x="680" y="335" width="135" height="115" rx="12" class="room" data-room="admin" />
+          <text x="748" y="380" class="room-label">管理室</text>
+          <text x="748" y="398" class="room-sublabel">Admin</text>
+
+          <!-- Storage -->
+          <polygon points="520,465 660,465 675,480 675,625 650,650 535,650 510,625 510,480" class="room" data-room="storage" />
+          <text x="592" y="553" class="room-label">保管庫</text>
+          <text x="592" y="571" class="room-sublabel">Storage</text>
+
+          <!-- Weapons -->
+          <polygon points="825,85 950,85 985,125 985,190 950,220 825,220" class="room" data-room="weapons" />
+          <text x="900" y="148" class="room-label">ウェポンルーム</text>
+          <text x="900" y="166" class="room-sublabel">Weapons</text>
+
+          <!-- O2 -->
+          <rect x="755" y="245" width="95" height="90" rx="10" class="room" data-room="o2" />
+          <text x="802" y="286" class="room-label">O2</text>
+          <text x="802" y="303" class="room-sublabel">酸素室</text>
+
+          <!-- Navigation -->
+          <polygon points="970,285 1110,320 1135,362 1110,405 970,440" class="room" data-room="navigation" />
+          <text x="1040" y="357" class="room-label">ナビゲーション</text>
+          <text x="1040" y="375" class="room-sublabel">Navigation</text>
+
+          <!-- Shields -->
+          <polygon points="825,495 950,495 975,525 975,605 940,635 825,635" class="room" data-room="shields" />
+          <text x="898" y="560" class="room-label">シールド</text>
+          <text x="898" y="578" class="room-sublabel">Shields</text>
+
+          <!-- Communications -->
+          <rect x="695" y="590" width="115" height="90" rx="10" class="room" data-room="comms" />
+          <text x="752" y="632" class="room-label">通信室</text>
+          <text x="752" y="650" class="room-sublabel">Communications</text>
+        </g>
+
+        <!-- Subtle Map Props (Cameras, Admin Table, Vents) -->
+        <g id="props-layer"></g>
+
+        <!-- Vent Connection Lines (shown when hovering/selecting a vent in Impostor mode) -->
+        <g id="vent-links-layer"></g>
+
+        <!-- Transparent Hotspots (Cameras, Admin, Vents) -->
+        <g id="hotspots-layer"></g>
+
+        <!-- Visible Icons Layer (Tasks or Sabotages) -->
+        <g id="icons-layer"></g>
+      </svg>
+
+      <!-- Bottom-left Map Legend -->
+      <div class="map-legend" id="map-legend"></div>
+    </div>
+
+    <!-- Floating Detail Dialog / Popover -->
+    <aside
+      id="detail-dialog"
+      class="detail-dialog hidden"
+      role="dialog"
+      aria-live="polite"
+      aria-labelledby="dialog-title"
+    >
+      <div class="dialog-header">
+        <div class="dialog-badges" id="dialog-badges"></div>
+        <button id="dialog-close" class="dialog-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <h2 id="dialog-title" class="dialog-title"></h2>
+      <p id="dialog-subtitle" class="dialog-subtitle"></p>
+      <div id="dialog-preview" class="dialog-preview hidden">
+        <canvas id="preview-canvas" width="308" height="132"></canvas>
+      </div>
+      <div id="dialog-body" class="dialog-body"></div>
+      <div id="dialog-footer" class="dialog-footer"></div>
+    </aside>
+  </main>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-modal-title">Among Us 基本ルール</h2>
+        <button id="rules-close" class="dialog-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="rule-grid">
+          <div class="rule-card crew-card">
+            <h3>クルー（Crewmate）</h3>
+            <p class="rule-goal"><strong>勝利条件:</strong> 全員のタスクを完了する / 会議でインポスターを全員追放する</p>
+            <ul>
+              <li>マップ各地の「タスク」をこなして右上のゲージを満たそう。</li>
+              <li>「ビジュアルタスク」は他の人に作業姿が見えるため、無実の証明になる。</li>
+              <li>致命的サボタージュ（原子炉・O2）が起きたら最優先で解除しよう。</li>
+            </ul>
+          </div>
+          <div class="rule-card imp-card">
+            <h3>インポスター（Impostor）</h3>
+            <p class="rule-goal"><strong>勝利条件:</strong> 生存インポスター数 ≧ 生存クルー数にする / 致命的サボタージュを時間切れにする</p>
+            <ul>
+              <li>クルーにバレないよう「キル」や「サボタージュ（妨害）」を仕掛ける。</li>
+              <li>「ベント（通気口）」を使って部屋間を素早く移動・逃走できる。</li>
+              <li>タスクをするフリ（フェイクタスク）をして疑われないように振る舞おう。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rule-flow">
+          <h3>ゲームの流れ</h3>
+          <ol>
+            <li><strong>行動フェーズ:</strong> クルーはタスク、インポスターはキルや妨害を行う。</li>
+            <li><strong>会議フェーズ:</strong> 死体の発見（レポート）やカフェテリアの緊急会議ボタンで議論・投票を行い、怪しい人を追放する。</li>
+          </ol>
+        </div>
+        <div class="rule-tip">
+          <strong>マップの見方:</strong> タスクや妨害は<strong>アイコン</strong>にカーソルを合わせる（またはクリック）と詳細が表示されます。また、<strong>監視カメラ・管理室（アドミン）・ベント（インポスター時）</strong>はマップ上の該当場所をそのまま触ると説明が表示されます。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Among Us マップガイド - The Skeld</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="rules.css" />
 </head>
 <body>
   <header class="topbar">
@@ -24,13 +25,15 @@
         data-mode="crewmate"
       >
         <svg class="tab-char" viewBox="0 0 32 32" aria-hidden="true">
-          <!-- Crewmate backpack -->
-          <rect x="4" y="11" width="6" height="13" rx="3" fill="#0284c7" stroke="#0f172a" stroke-width="1.8" />
-          <!-- Crewmate body -->
-          <path d="M9 11 C9 5 23 5 23 11 L23 26 C23 28 19 28 19 26 L19 23 L14 23 L14 26 C14 28 9 28 9 26 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1.8" />
-          <!-- Visor -->
-          <rect x="13" y="9" width="11" height="7" rx="3.5" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
-          <ellipse cx="20" cy="11.5" rx="2.5" ry="1" fill="#ffffff" opacity="0.85" />
+          <g id="crew-figure">
+            <!-- Crewmate backpack -->
+            <rect x="4" y="11" width="6" height="13" rx="3" fill="#0284c7" stroke="#0f172a" stroke-width="1.8" />
+            <!-- Crewmate body -->
+            <path d="M9 11 C9 5 23 5 23 11 L23 26 C23 28 19 28 19 26 L19 23 L14 23 L14 26 C14 28 9 28 9 26 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1.8" />
+            <!-- Visor -->
+            <rect x="13" y="9" width="11" height="7" rx="3.5" fill="#bae6fd" stroke="#0f172a" stroke-width="1.5" />
+            <ellipse cx="20" cy="11.5" rx="2.5" ry="1" fill="#ffffff" opacity="0.85" />
+          </g>
         </svg>
         クルー（タスク）
       </button>
@@ -42,16 +45,18 @@
         data-mode="impostor"
       >
         <svg class="tab-char" viewBox="0 0 32 32" aria-hidden="true">
-          <!-- Impostor backpack -->
-          <rect x="4" y="11" width="6" height="13" rx="3" fill="#be123c" stroke="#0f172a" stroke-width="1.8" />
-          <!-- Impostor body -->
-          <path d="M9 11 C9 5 23 5 23 11 L23 26 C23 28 19 28 19 26 L19 23 L14 23 L14 26 C14 28 9 28 9 26 Z" fill="#f43f5e" stroke="#0f172a" stroke-width="1.8" />
-          <!-- Visor -->
-          <rect x="13" y="9" width="11" height="7" rx="3.5" fill="#fecdd3" stroke="#0f172a" stroke-width="1.5" />
-          <!-- Angry brow / sharp gleam -->
-          <path d="M13 8.5 L23 11" stroke="#881337" stroke-width="2" stroke-linecap="round" />
-          <circle cx="26" cy="21" r="2.2" fill="#fda4af" opacity="0.9" />
-          <path d="M23 18 L28 15 L26 20 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="1" />
+          <g id="impostor-figure">
+            <!-- Impostor backpack -->
+            <rect x="4" y="11" width="6" height="13" rx="3" fill="#be123c" stroke="#0f172a" stroke-width="1.8" />
+            <!-- Impostor body -->
+            <path d="M9 11 C9 5 23 5 23 11 L23 26 C23 28 19 28 19 26 L19 23 L14 23 L14 26 C14 28 9 28 9 26 Z" fill="#f43f5e" stroke="#0f172a" stroke-width="1.8" />
+            <!-- Visor -->
+            <rect x="13" y="9" width="11" height="7" rx="3.5" fill="#fecdd3" stroke="#0f172a" stroke-width="1.5" />
+            <!-- Angry brow / sharp gleam -->
+            <path d="M13 8.5 L23 11" stroke="#881337" stroke-width="2" stroke-linecap="round" />
+            <circle cx="26" cy="21" r="2.2" fill="#fda4af" opacity="0.9" />
+            <path d="M23 18 L28 15 L26 20 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="1" />
+          </g>
         </svg>
         インポスター（妨害）
       </button>
@@ -153,45 +158,233 @@
   <dialog id="rules-modal" class="modal-backdrop" aria-labelledby="rules-modal-title">
     <div class="modal-card">
       <div class="modal-header">
+        <img src="assets/icons/twemoji/1f9d1-200d-1f680.svg" width="32" height="32" alt="" />
         <h2 id="rules-modal-title">Among Us 基本ルール</h2>
         <button id="rules-close" class="dialog-close" type="button" aria-label="閉じる" autofocus>×</button>
       </div>
       <div class="modal-content">
-        <div class="rule-grid">
-          <div class="rule-card crew-card">
-            <h3>クルー（Crewmate）</h3>
-            <p class="rule-goal"><strong>勝利条件:</strong> 全員のタスクを完了する / 会議でインポスターを全員追放する</p>
-            <ul>
-              <li>マップ各地の「タスク」をこなして右上のゲージを満たそう。</li>
-              <li>「ビジュアルタスク」は他の人に作業姿が見えるため、無実の証明になる。</li>
-              <li>致命的サボタージュが起きたら最優先で解除しよう。</li>
-              <li>クルーでは役職「エンジニア」だけがベントを使える。</li>
+        <nav class="rules-contents" aria-label="基本ルールの目次">
+          <button type="button" data-rules-jump="rules-flow-title">ゲームの流れ</button>
+          <button type="button" data-rules-jump="rules-mechanics-title">覚えておきたい仕組み</button>
+          <button type="button" data-rules-jump="rules-current-title">このマップ</button>
+          <button type="button" data-rules-jump="rules-guide-title">マップの見方</button>
+        </nav>
+        <div class="rules-roles">
+          <section class="rules-role rules-crew" aria-labelledby="rules-crew-title">
+            <h3 id="rules-crew-title"><span class="rules-icon" data-icon="user-circle" aria-hidden="true"></span>クルー <span lang="en">Crewmate</span></h3>
+            <div class="rules-role-art" data-rules-animate>
+              <svg viewBox="0 0 280 106" aria-hidden="true">
+                <path d="M17 87H263 M37 84V44 M243 84V31" class="rules-scene-lines" />
+                <use href="#crew-figure" transform="translate(38 21) scale(2.1)" />
+                <rect x="124" y="19" width="126" height="64" rx="9" class="rules-console" />
+                <path d="M138 37l4 4 7-8 M138 53l4 4 7-8 M158 37h66 M158 53h50" class="rules-console-checks" />
+                <rect x="137" y="65" width="98" height="7" rx="3.5" fill="#263b51" />
+                <rect x="137" y="65" width="98" height="7" rx="3.5" fill="#4ade80" class="rules-motion rules-task-progress" />
+              </svg>
+            </div>
+            <p>タスクをこなしてゲージを進め、会議でインポスターを見つける。</p>
+            <p class="rules-win-label">どちらかで勝利</p>
+            <ul class="rules-win" role="list">
+              <li><span class="rules-icon" data-icon="list-check" aria-hidden="true"></span>全員のタスクを完了</li>
+              <li><span class="rules-icon" data-icon="door-exit" aria-hidden="true"></span>インポスターを全員追放</li>
             </ul>
-          </div>
-          <div class="rule-card imp-card">
-            <h3>インポスター（Impostor）</h3>
-            <p class="rule-goal"><strong>勝利条件:</strong> 生存インポスター数 ≧ 生存クルー数にする / 致命的サボタージュを時間切れにする</p>
-            <ul>
-              <li>クルーにバレないよう「キル」や「サボタージュ（妨害）」を仕掛ける。</li>
-              <li>「ベント（通気口）」を使って部屋間を素早く移動・逃走できる。</li>
-              <li>タスクをするフリ（フェイクタスク）をして疑われないように振る舞おう。</li>
+          </section>
+          <section class="rules-role rules-impostor" aria-labelledby="rules-impostor-title">
+            <h3 id="rules-impostor-title"><span class="rules-icon" data-icon="spy" aria-hidden="true"></span>インポスター <span lang="en">Impostor</span></h3>
+            <div class="rules-role-art" data-rules-animate>
+              <svg viewBox="0 0 280 106" aria-hidden="true">
+                <path d="M17 87H263 M37 84V38 M243 84V30" class="rules-scene-lines" />
+                <g class="rules-motion rules-vent-figure"><use href="#impostor-figure" transform="translate(44 20) scale(2.1)" /></g>
+                <path d="M97 83H178" class="rules-vent-route" />
+                <path d="M172 78L178 83L172 88" class="rules-vent-arrow" />
+                <path d="M51 76H97V88H51Z M181 76H227V88H181Z" class="rules-grate" />
+                <path d="M57 80H91 M57 84H91 M187 80H221 M187 84H221" class="rules-grate-slats" />
+                <circle cx="74" cy="83" r="4.5" class="rules-motion rules-vent-traveler" />
+              </svg>
+              <p class="rules-role-caption">ベントで移動</p>
+            </div>
+            <p>タスクのふり（フェイクタスク）で溶け込み、キルやサボタージュを仕掛ける。</p>
+            <p class="rules-win-label">どちらかで勝利</p>
+            <ul class="rules-win" role="list">
+              <li>
+                <span class="rules-team-balance" aria-hidden="true"><span class="rules-icon" data-icon="spy"></span>≥<span class="rules-icon" data-icon="user-circle"></span></span>
+                生き残ったインポスターが、生き残ったクルーと同数以上
+              </li>
+              <li><span class="rules-icon" data-icon="stopwatch" aria-hidden="true"></span>致命的サボタージュが時間切れ</li>
             </ul>
+          </section>
+        </div>
+
+        <section class="rules-section" data-rules-animate aria-labelledby="rules-flow-title">
+          <h3 id="rules-flow-title" tabindex="-1">ゲームの流れ（クラシック）</h3>
+          <div class="rules-flow-diagram">
+            <ol class="rules-flow" role="list">
+              <li class="rules-flow-step">
+                <span class="rules-step-art" aria-hidden="true"><span class="rules-icon" data-icon="tools"></span></span>
+                <div><h4>行動</h4><p>クルーはタスク、インポスターはキルや妨害。</p></div>
+              </li>
+              <li class="rules-flow-step">
+                <span class="rules-step-art" aria-hidden="true"><span class="rules-icon" data-icon="speakerphone"></span><span class="rules-icon" data-icon="circle-dot"></span></span>
+                <div><h4>通報・緊急ボタン</h4><p>死体の通報やボタンで会議を開く。</p></div>
+              </li>
+              <li class="rules-flow-step">
+                <span class="rules-step-art" aria-hidden="true"><span class="rules-icon" data-icon="messages"></span></span>
+                <div><h4>会議</h4><p>目撃情報を持ち寄り、話し合う。</p></div>
+              </li>
+              <li class="rules-flow-step">
+                <span class="rules-step-art" aria-hidden="true"><img src="assets/icons/twemoji/1f5f3.svg" width="28" height="28" alt="" /></span>
+                <div><h4>投票</h4><p>怪しい相手に投票する。スキップもできる。</p></div>
+              </li>
+              <li class="rules-flow-branches">
+                <div class="rules-flow-result">
+                  <span class="rules-icon" data-icon="door-exit" aria-hidden="true"></span>
+                  <div><h4>追放</h4><p>スキップも含めて、単独で最多票の人を追放。</p></div>
+                </div>
+                <div class="rules-flow-result">
+                  <span class="rules-icon" data-icon="arrow-right" aria-hidden="true"></span>
+                  <div><h4>追放なし</h4><p>最多票が同数（スキップとの同数を含む）か、スキップが最多。</p></div>
+                </div>
+              </li>
+            </ol>
+            <p class="rules-loop"><span>決着がつくまで行動に戻る</span></p>
           </div>
-        </div>
-        <div class="rule-flow">
-          <h3>ゲームの流れ</h3>
-          <ol>
-            <li><strong>行動フェーズ:</strong> クルーはタスク、インポスターはキルや妨害を行う。</li>
-            <li><strong>会議フェーズ:</strong> 死体の発見（レポート）や緊急会議ボタンで議論・投票を行い、怪しい人を追放する。</li>
-          </ol>
-        </div>
-        <section id="map-rules-section" class="rule-flow" aria-labelledby="map-rules-title" hidden>
-          <h3 id="map-rules-title"></h3>
-          <ul id="map-rules"></ul>
+          <p class="rules-flow-note">緊急ボタンには回数と待ち時間の制限があり、停電・通信妨害・致命的妨害の間は押せない。マップごとの補足は「このマップ」に。</p>
         </section>
-        <div class="rule-tip">
-          <strong>マップの見方:</strong> タスクや妨害は<strong>アイコン</strong>にカーソルを合わせる（またはクリック）と詳細が表示されます。また、<strong>監視設備・マップの仕掛け・ベント（インポスター時）</strong>はマップ上の該当場所をそのまま触ると説明が表示されます。
-        </div>
+
+        <section class="rules-section" aria-labelledby="rules-mechanics-title">
+          <h3 id="rules-mechanics-title" tabindex="-1">覚えておきたい仕組み</h3>
+          <div class="rules-mechanics">
+            <article class="rules-mechanic">
+              <div class="rules-mechanic-art" data-rules-animate aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="scan" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+                <svg viewBox="0 0 58 46">
+                  <use href="#crew-figure" transform="translate(7 -1) scale(1.35)" />
+                  <path d="M4 34H54" class="rules-motion rules-scan-line" />
+                </svg>
+              </div>
+              <h4>ビジュアルタスク</h4>
+              <p>ビジュアルタスクが有効な試合では、スキャンなどの演出が他の人にも見え、クルーだと示せる。</p>
+            </article>
+            <article class="rules-mechanic">
+              <div class="rules-mechanic-art" data-rules-animate aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="sabotage" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+                <svg class="rules-map-sample rules-motion rules-critical-pulse" data-map-sample="critical" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+              </div>
+              <h4>サボタージュ</h4>
+              <p>停電などで妨害する。致命的な妨害は時間切れでクルーが敗北するため、最優先で解除する。</p>
+            </article>
+            <article class="rules-mechanic">
+              <div class="rules-mechanic-art" data-rules-animate aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="vent" viewBox="-23 -23 46 46" aria-hidden="true"></svg>
+                <span class="rules-mini-route"><span class="rules-motion rules-route-dot"></span></span>
+                <svg class="rules-map-sample" data-map-sample="vent" viewBox="-23 -23 46 46" aria-hidden="true"></svg>
+              </div>
+              <h4>ベント</h4>
+              <p>インポスターは通気口で素早く移動・逃走できる。マップの点線が直接の接続を示す。</p>
+            </article>
+            <article class="rules-mechanic">
+              <div class="rules-mechanic-art" data-rules-animate aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="equipment" viewBox="-30 -27 60 54"></svg>
+                <span class="rules-icon rules-art-arrow" data-icon="arrow-right"></span>
+                <svg class="rules-map-sample rules-motion rules-equipment-pulse" data-map-sample="equipment-focus" viewBox="-30 -27 60 54"></svg>
+              </div>
+              <h4>監視設備</h4>
+              <p>カメラ、アドミン、バイタルなどで移動や生存状況を確認する。設備はマップごとに異なる。</p>
+            </article>
+            <article class="rules-mechanic">
+              <div class="rules-mechanic-art" data-rules-animate aria-hidden="true">
+                <span class="rules-engineer rules-motion"><span class="rules-icon" data-icon="tool"></span></span>
+                <span class="rules-icon rules-art-arrow" data-icon="arrow-right"></span>
+                <svg class="rules-map-sample" data-map-sample="vent" viewBox="-23 -23 46 46" aria-hidden="true"></svg>
+              </div>
+              <h4>エンジニア</h4>
+              <p>エンジニアの役職を割り当てられたクルーはベントを使える。通信妨害中は使えない。</p>
+            </article>
+            <article class="rules-mechanic">
+              <div class="rules-mechanic-art" data-rules-animate aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="door" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+                <svg viewBox="0 0 58 46">
+                  <rect x="6" y="6" width="46" height="34" rx="3" class="rules-door-frame" />
+                  <path d="M19 9H28V37H19Z" class="rules-motion rules-door-left" />
+                  <path d="M30 9H39V37H30Z" class="rules-motion rules-door-right" />
+                </svg>
+              </div>
+              <h4>扉</h4>
+              <p>妨害で通行を遮断する。自動で開く扉や、解除操作が必要な扉がある。</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="map-rules-section" class="rules-section" aria-labelledby="rules-current-title" hidden>
+          <h3 id="rules-current-title" tabindex="-1">このマップ</h3>
+          <p id="map-rules-title" class="rules-map-name"></p>
+          <div class="rules-map-layout">
+            <figure id="rules-map-figure" class="rules-map-figure">
+              <svg id="rules-mini-map" class="rules-mini-map" role="img" aria-labelledby="rules-mini-title" aria-describedby="rules-mini-desc">
+                <title id="rules-mini-title"></title>
+                <desc id="rules-mini-desc"></desc>
+                <defs>
+                  <symbol id="rules-pin-meeting" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" fill="#0c2233" stroke="#7dd3fc" stroke-width="2.4" />
+                    <circle cx="12" cy="12" r="4" fill="#7dd3fc" />
+                  </symbol>
+                  <symbol id="rules-pin-critical" viewBox="0 0 24 24">
+                    <path d="M12 2L22 12L12 22L2 12Z" fill="#3a1c22" stroke="#fef08a" stroke-width="2.4" />
+                    <path d="M12 7V12 M12 16V16.2" stroke="#fef08a" stroke-width="2" stroke-linecap="round" />
+                  </symbol>
+                  <symbol id="rules-pin-spawn" viewBox="0 0 24 24">
+                    <path d="M12 22C10 19 4 14 4 10A8 8 0 1 1 20 10C20 14 14 19 12 22Z" fill="#251e42" stroke="#c4b5fd" stroke-width="2.4" />
+                    <circle cx="12" cy="10" r="2.8" fill="#c4b5fd" />
+                  </symbol>
+                </defs>
+                <g id="rules-mini-geometry"></g>
+                <g id="rules-mini-markers"></g>
+              </svg>
+              <figcaption>
+                <ul id="rules-mini-key" class="rules-mini-key" role="list">
+                  <li data-marker="meeting"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rules-pin-meeting" /></svg>緊急会議</li>
+                  <li data-marker="critical"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rules-pin-critical" /></svg>致命的妨害の解除</li>
+                  <li data-marker="spawn"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rules-pin-spawn" /></svg>出現地点</li>
+                </ul>
+                <ol id="rules-mini-places" class="rules-mini-places" role="list" aria-label="縮小図の番号と地点"></ol>
+              </figcaption>
+            </figure>
+            <ul id="map-rules" class="rules-map-notes" role="list"></ul>
+          </div>
+        </section>
+
+        <section class="rules-section" aria-labelledby="rules-guide-title">
+          <h3 id="rules-guide-title" tabindex="-1">マップの見方</h3>
+          <ul class="rules-guide-key" role="list">
+            <li data-guide-kind="task"><svg class="rules-map-sample" data-map-sample="task" viewBox="-20 -20 40 40" aria-hidden="true"></svg>タスク</li>
+            <li data-guide-kind="visual"><svg class="rules-map-sample" data-map-sample="visual" viewBox="-20 -20 40 40" aria-hidden="true"></svg>ビジュアル</li>
+            <li data-guide-kind="sabotage"><svg class="rules-map-sample" data-map-sample="sabotage" viewBox="-20 -20 40 40" aria-hidden="true"></svg>妨害</li>
+            <li data-guide-kind="critical"><svg class="rules-map-sample" data-map-sample="critical" viewBox="-20 -20 40 40" aria-hidden="true"></svg>致命的妨害</li>
+            <li data-guide-kind="door"><svg class="rules-map-sample" data-map-sample="door" viewBox="-20 -20 40 40" aria-hidden="true"></svg>扉閉鎖</li>
+            <li data-guide-kind="vent"><svg class="rules-map-sample" data-map-sample="vent" viewBox="-23 -23 46 46" aria-hidden="true"></svg>ベント</li>
+            <li data-guide-kind="equipment-focus"><svg class="rules-map-sample" data-map-sample="equipment-focus" viewBox="-30 -27 60 54" aria-hidden="true"></svg>監視設備・仕掛け</li>
+          </ul>
+          <div class="rules-actions">
+            <div class="rules-action">
+              <div class="rules-action-art" aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="task" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+                <svg viewBox="0 0 20 24" class="rules-cursor"><path d="M2 2L16 14L9 14L11 21L7 22L5 15L2 18Z" /></svg>
+                <span class="rules-action-popover"><i></i><i></i><i></i></span>
+              </div>
+              <div><h4>ホバーで詳細</h4><p>アイコンにカーソルを合わせると、説明が開く。</p></div>
+            </div>
+            <div class="rules-action">
+              <div class="rules-action-art" aria-hidden="true">
+                <svg class="rules-map-sample" data-map-sample="task" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+                <span class="rules-icon rules-cursor" data-icon="hand-click"></span>
+                <span class="rules-action-popover"><span class="rules-icon" data-icon="lock"></span><i></i><i></i></span>
+              </div>
+              <div><h4>クリックで固定</h4><p>タップや Enter・Space でも開ける。</p></div>
+            </div>
+          </div>
+          <p class="rules-guide-note">記号は項目ごとに異なります。描かれた設備に触れると、点線の枠と説明が出ます。妨害とベントはインポスターモードで確認できます。</p>
+        </section>
+        <footer class="rules-credits">アイコン: Tabler Icons（MIT）・Twemoji（CC BY 4.0） <a href="credits.html" target="_blank" rel="noopener">クレジット</a></footer>
       </div>
     </div>
   </dialog>

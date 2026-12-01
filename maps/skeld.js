@@ -863,6 +863,7 @@ export default {
   theme: { inner: '#11192e', outer: '#050811', stars: true, grid: true },
   rules: {
     emergencyButton: 'カフェテリアの緊急会議ボタン',
+    emergencyButtonPosition: { x: 620, y: 190 },
     criticalSabotages: '致命的サボタージュ（原子炉・O2）が起きたら最優先で解除しよう。',
     notes: []
   },

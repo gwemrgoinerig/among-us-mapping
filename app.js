@@ -48,11 +48,66 @@ const dialogCloseBtn = document.getElementById('dialog-close');
 
 const rulesBtn = document.getElementById('btn-rules');
 const rulesModal = document.getElementById('rules-modal');
+const rulesCard = rulesModal.querySelector('.modal-card');
+const rulesHeader = rulesModal.querySelector('.modal-header');
 const rulesCloseBtn = document.getElementById('rules-close');
+const rulesJumpButtons = rulesModal.querySelectorAll('[data-rules-jump]');
+const rulesMapJump = rulesModal.querySelector('[data-rules-jump="rules-current-title"]');
 const mapRulesSection = document.getElementById('map-rules-section');
 const mapRulesTitle = document.getElementById('map-rules-title');
 const mapRules = document.getElementById('map-rules');
+const rulesMapFigure = document.getElementById('rules-map-figure');
+const rulesMiniMap = document.getElementById('rules-mini-map');
+const rulesMiniTitle = document.getElementById('rules-mini-title');
+const rulesMiniDesc = document.getElementById('rules-mini-desc');
+const rulesMiniGeometry = document.getElementById('rules-mini-geometry');
+const rulesMiniMarkers = document.getElementById('rules-mini-markers');
+const rulesMiniKey = document.querySelectorAll('#rules-mini-key [data-marker]');
+const rulesMiniPlaces = document.getElementById('rules-mini-places');
+const rulesSamples = rulesModal.querySelectorAll('[data-map-sample]');
+const rulesGuideItems = rulesModal.querySelectorAll('[data-guide-kind]');
+const rulesMotionSections = rulesModal.querySelectorAll('[data-rules-animate]');
+const rulesFlow = document.getElementById('rules-flow-title').parentElement;
+const rulesFlowList = rulesFlow.querySelector('.rules-flow');
+const reducedRulesMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const narrowRulesFlow = window.matchMedia('(max-width: 640px)');
 const narrowMap = window.matchMedia('(max-width: 768px)');
+
+let rulesVisibility;
+
+function updateRulesMotion() {
+  rulesVisibility?.disconnect();
+  rulesVisibility = undefined;
+  const allTargets = [...rulesMotionSections, rulesFlowList];
+  const targets = !rulesModal.open || reducedRulesMotion.matches ? []
+    : narrowRulesFlow.matches ? allTargets.filter(target => target !== rulesFlow) : [...rulesMotionSections];
+  for (const target of allTargets) {
+    if (!targets.includes(target)) target.classList.remove('rules-animating');
+  }
+  if (!targets.length) return;
+
+  const headerHeight = Math.ceil(rulesHeader.getBoundingClientRect().height);
+  const flowTarget = narrowRulesFlow.matches ? rulesFlowList : rulesFlow;
+  const flowHeight = flowTarget.getBoundingClientRect().height;
+  const visibleHeight = rulesCard.clientHeight - headerHeight;
+  const visibleFraction = visibleHeight > 0 && visibleHeight < flowHeight ? visibleHeight / flowHeight : 1;
+  const flowThreshold = (narrowRulesFlow.matches ? 0.9 : 0.6) * visibleFraction;
+  rulesVisibility = new IntersectionObserver((entries, observer) => {
+    if (observer !== rulesVisibility || !rulesModal.open || reducedRulesMotion.matches) return;
+    for (const { target, isIntersecting, intersectionRatio } of entries) {
+      const threshold = target === flowTarget ? flowThreshold : 0.2;
+      target.classList.toggle('rules-animating', isIntersecting && intersectionRatio >= threshold);
+    }
+  }, { root: rulesCard, rootMargin: `-${headerHeight}px 0px 0px 0px`, threshold: [0.2, flowThreshold] });
+  for (const target of targets) rulesVisibility.observe(target);
+}
+
+function jumpToRulesHeading(id) {
+  const heading = document.getElementById(id);
+  const visibleTop = rulesCard.getBoundingClientRect().top + rulesCard.clientTop + rulesHeader.getBoundingClientRect().height;
+  rulesCard.scrollTop += heading.getBoundingClientRect().top - visibleTop - 8;
+  heading.focus({ preventScroll: true });
+}
 
 function createSvgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -161,152 +216,162 @@ const propPaths = {
   other: 'M0 -7A7 7 0 1 0 0 7A7 7 0 1 0 0 -7 M0 -3V1 M0 4V4.2'
 };
 
-// Surveillance, feature and vent props.
-function renderProps() {
-  propsLayer.innerHTML = '';
-
-  for (const item of [...currentMap.surveillance, ...currentMap.features]) {
-    const kind = item.propType ?? item.kind;
-    const propX = item.propX ?? (item.shape === 'rect' ? item.x + item.width / 2 : item.cx);
-    const propY = item.propY ?? (item.shape === 'rect' ? item.y + item.height / 2 : item.cy);
-    if (kind === 'monitor') {
-      const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.85' });
-      g.appendChild(createSvgEl('rect', {
-        x: propX - 18,
-        y: propY - 12,
-        width: 36,
-        height: 24,
-        rx: 3,
-        fill: '#0f172a',
-        stroke: '#64748b',
-        'stroke-width': 1.5
-      }));
-      g.appendChild(createSvgEl('rect', {
-        x: propX - 14,
-        y: propY - 8,
-        width: 12,
-        height: 7,
-        fill: '#38bdf8',
-        opacity: '0.5'
-      }));
-      g.appendChild(createSvgEl('rect', {
-        x: propX + 2,
-        y: propY - 8,
-        width: 12,
-        height: 7,
-        fill: '#38bdf8',
-        opacity: '0.5'
-      }));
-      g.appendChild(createSvgEl('rect', {
-        x: propX - 14,
-        y: propY + 1,
-        width: 12,
-        height: 7,
-        fill: '#38bdf8',
-        opacity: '0.5'
-      }));
-      g.appendChild(createSvgEl('rect', {
-        x: propX + 2,
-        y: propY + 1,
-        width: 12,
-        height: 7,
-        fill: '#38bdf8',
-        opacity: '0.5'
-      }));
-      propsLayer.appendChild(g);
-    } else if (kind === 'camera') {
-      const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.8' });
-      g.appendChild(createSvgEl('rect', {
-        x: propX - 8,
-        y: propY - 5,
-        width: 16,
-        height: 10,
-        rx: 2,
-        fill: '#1e293b',
-        stroke: '#94a3b8',
-        'stroke-width': 1.2
-      }));
-      g.appendChild(createSvgEl('circle', {
-        cx: propX + 4,
-        cy: propY,
-        r: 2.2,
-        fill: '#ef4444'
-      }));
-      propsLayer.appendChild(g);
-    } else if (kind === 'admin') {
-      const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.85' });
-      g.appendChild(createSvgEl('rect', {
-        x: propX - 24,
-        y: propY - 12,
-        width: 48,
-        height: 24,
-        rx: 4,
-        fill: '#064e3b',
-        stroke: '#34d399',
-        'stroke-width': 1.5
-      }));
-      g.appendChild(createSvgEl('line', {
-        x1: propX - 16,
-        y1: propY,
-        x2: propX + 16,
-        y2: propY,
-        stroke: '#6ee7b7',
-        'stroke-width': 1.5,
-        'stroke-dasharray': '4 3'
-      }));
-      propsLayer.appendChild(g);
-    } else {
-      propsLayer.appendChild(createSvgEl('path', {
-        d: propPaths[kind],
-        transform: `translate(${propX} ${propY})`,
-        fill: 'none',
-        stroke: kind === 'button' ? '#f87171' : '#cbd5e1',
-        'stroke-width': 1.5,
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round',
-        'pointer-events': 'none',
-        opacity: '0.85'
-      }));
-    }
-  }
-
-  const art = ventArt[currentMap.ventStyle];
-  for (const vent of currentMap.vents) {
-    if (art) {
-      const g = createSvgEl('g', {
-        transform: `translate(${vent.x} ${vent.y})`,
-        'pointer-events': 'none'
-      });
-      g.append(...art.map(({ d, fill, stroke }) => createSvgEl('path', {
-        d, fill, stroke, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-      })));
-      propsLayer.appendChild(g);
-      continue;
-    }
-
-    const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.65' });
+function createEquipmentProp(item, propX = item.propX ?? (item.shape === 'rect' ? item.x + item.width / 2 : item.cx),
+  propY = item.propY ?? (item.shape === 'rect' ? item.y + item.height / 2 : item.cy)) {
+  const kind = item.propType ?? item.kind;
+  if (kind === 'monitor') {
+    const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.85' });
     g.appendChild(createSvgEl('rect', {
-      x: vent.x - 11,
-      y: vent.y - 8,
-      width: 22,
-      height: 16,
+      x: propX - 18,
+      y: propY - 12,
+      width: 36,
+      height: 24,
+      rx: 3,
+      fill: '#0f172a',
+      stroke: '#64748b',
+      'stroke-width': 1.5
+    }));
+    g.appendChild(createSvgEl('rect', {
+      x: propX - 14,
+      y: propY - 8,
+      width: 12,
+      height: 7,
+      fill: '#38bdf8',
+      opacity: '0.5'
+    }));
+    g.appendChild(createSvgEl('rect', {
+      x: propX + 2,
+      y: propY - 8,
+      width: 12,
+      height: 7,
+      fill: '#38bdf8',
+      opacity: '0.5'
+    }));
+    g.appendChild(createSvgEl('rect', {
+      x: propX - 14,
+      y: propY + 1,
+      width: 12,
+      height: 7,
+      fill: '#38bdf8',
+      opacity: '0.5'
+    }));
+    g.appendChild(createSvgEl('rect', {
+      x: propX + 2,
+      y: propY + 1,
+      width: 12,
+      height: 7,
+      fill: '#38bdf8',
+      opacity: '0.5'
+    }));
+    return g;
+  } else if (kind === 'camera') {
+    const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.8' });
+    g.appendChild(createSvgEl('rect', {
+      x: propX - 8,
+      y: propY - 5,
+      width: 16,
+      height: 10,
       rx: 2,
       fill: '#1e293b',
-      stroke: '#64748b',
+      stroke: '#94a3b8',
       'stroke-width': 1.2
     }));
-    for (let offset = -5; offset <= 5; offset += 5) {
-      g.appendChild(createSvgEl('line', {
-        x1: vent.x - 7,
-        y1: vent.y + offset,
-        x2: vent.x + 7,
-        y2: vent.y + offset,
-        stroke: '#94a3b8',
-        'stroke-width': 1.2
-      }));
-    }
-    propsLayer.appendChild(g);
+    g.appendChild(createSvgEl('circle', {
+      cx: propX + 4,
+      cy: propY,
+      r: 2.2,
+      fill: '#ef4444'
+    }));
+    return g;
+  } else if (kind === 'admin') {
+    const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.85' });
+    g.appendChild(createSvgEl('rect', {
+      x: propX - 24,
+      y: propY - 12,
+      width: 48,
+      height: 24,
+      rx: 4,
+      fill: '#064e3b',
+      stroke: '#34d399',
+      'stroke-width': 1.5
+    }));
+    g.appendChild(createSvgEl('line', {
+      x1: propX - 16,
+      y1: propY,
+      x2: propX + 16,
+      y2: propY,
+      stroke: '#6ee7b7',
+      'stroke-width': 1.5,
+      'stroke-dasharray': '4 3'
+    }));
+    return g;
+  } else {
+    return createSvgEl('path', {
+      d: propPaths[kind],
+      transform: `translate(${propX} ${propY})`,
+      fill: 'none',
+      stroke: kind === 'button' ? '#f87171' : '#cbd5e1',
+      'stroke-width': 1.5,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'pointer-events': 'none',
+      opacity: '0.85'
+    });
   }
+}
+
+function createVentProp(vent, style) {
+  const art = ventArt[style];
+  if (art) {
+    const g = createSvgEl('g', {
+      transform: `translate(${vent.x} ${vent.y})`,
+      'pointer-events': 'none'
+    });
+    g.append(...art.map(({ d, fill, stroke }) => createSvgEl('path', {
+      d, fill, stroke, 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+    })));
+    return g;
+  }
+
+  const g = createSvgEl('g', { 'pointer-events': 'none', opacity: '0.65' });
+  g.appendChild(createSvgEl('rect', {
+    x: vent.x - 11,
+    y: vent.y - 8,
+    width: 22,
+    height: 16,
+    rx: 2,
+    fill: '#1e293b',
+    stroke: '#64748b',
+    'stroke-width': 1.2
+  }));
+  for (let offset = -5; offset <= 5; offset += 5) {
+    g.appendChild(createSvgEl('line', {
+      x1: vent.x - 7,
+      y1: vent.y + offset,
+      x2: vent.x + 7,
+      y2: vent.y + offset,
+      stroke: '#94a3b8',
+      'stroke-width': 1.2
+    }));
+  }
+  return g;
+}
+
+function renderProps() {
+  const equipment = [...currentMap.surveillance, ...currentMap.features].map(item => createEquipmentProp(item));
+  const vents = currentMap.vents.map(vent => createVentProp(vent, currentMap.ventStyle));
+  propsLayer.replaceChildren(...equipment, ...vents);
+}
+
+function createEquipmentHotspot(item, attrs) {
+  if (item.shape === 'rect') {
+    return createSvgEl('rect', { x: item.x, y: item.y, width: item.width, height: item.height, rx: 6, ...attrs });
+  }
+  return createSvgEl('circle', { cx: item.cx, cy: item.cy, r: item.r, ...attrs });
+}
+
+function createVentHotspot(vent, attrs = {}) {
+  return createSvgEl('circle', { cx: vent.x, cy: vent.y, r: 20, class: 'hotspot-area vent-hotspot', ...attrs });
 }
 
 // Surveillance and feature hotspots in both modes, vents in Impostor mode.
@@ -321,24 +386,7 @@ function renderHotspots() {
       role: 'button',
       'aria-label': item.title
     };
-    let el;
-    if (item.shape === 'rect') {
-      el = createSvgEl('rect', {
-        x: item.x,
-        y: item.y,
-        width: item.width,
-        height: item.height,
-        rx: 6,
-        ...attrs
-      });
-    } else {
-      el = createSvgEl('circle', {
-        cx: item.cx,
-        cy: item.cy,
-        r: item.r,
-        ...attrs
-      });
-    }
+    const el = createEquipmentHotspot(item, attrs);
 
     attachInteractiveEvents(el, item.id, () => buildHotspotDialog(item, currentMap.features.includes(item)));
     hotspotsLayer.appendChild(el);
@@ -347,11 +395,7 @@ function renderHotspots() {
   // Vent hotspots (Impostor mode only)
   if (currentMode === 'impostor') {
     for (const vent of currentMap.vents) {
-      const el = createSvgEl('circle', {
-        cx: vent.x,
-        cy: vent.y,
-        r: 20,
-        class: 'hotspot-area vent-hotspot',
+      const el = createVentHotspot(vent, {
         'data-id': vent.id,
         tabindex: '0',
         role: 'button',
@@ -439,76 +483,39 @@ function clearVentLinksIfUnpinned() {
   }
 }
 
-// 4. Render Visible Icons (Tasks or Sabotages)
+function createMapIcon(item, isTask, attrs = {}) {
+  const classes = ['map-icon-group', isTask ? 'task-icon' : 'sabotage-icon'];
+  if (isTask && item.visual) classes.push('visual-task');
+  if (!isTask && item.critical) classes.push('critical-sabotage');
+  if (!isTask && item.isDoor) classes.push('door-sabotage');
+
+  const icon = createSvgEl('g', { class: classes.join(' '), ...attrs });
+  const bg = createSvgEl('circle', {
+    cx: item.x,
+    cy: item.y,
+    r: isTask ? 14 : item.isDoor ? 12 : 15,
+    class: 'icon-bg',
+    filter: isTask ? 'url(#glow-cyan)' : 'url(#glow-red)'
+  });
+  const glyph = createSvgEl('text', { x: item.x, y: item.y + 0.5, class: 'icon-glyph' });
+  glyph.textContent = item.glyph;
+  icon.append(bg, glyph);
+  return icon;
+}
+
 function renderIcons() {
-  iconsLayer.innerHTML = '';
-
-  if (currentMode === 'crewmate') {
-    for (const task of currentMap.tasks) {
-      const classes = ['map-icon-group', 'task-icon'];
-      if (task.visual) classes.push('visual-task');
-
-      const g = createSvgEl('g', {
-        class: classes.join(' '),
-        'data-id': task.id,
-        tabindex: '0',
-        role: 'button',
-        'aria-label': `${task.room} ${task.name}`
-      });
-
-      g.appendChild(createSvgEl('circle', {
-        cx: task.x,
-        cy: task.y,
-        r: 14,
-        class: 'icon-bg',
-        filter: 'url(#glow-cyan)'
-      }));
-
-      const text = createSvgEl('text', {
-        x: task.x,
-        y: task.y + 0.5,
-        class: 'icon-glyph'
-      });
-      text.textContent = task.glyph;
-      g.appendChild(text);
-
-      attachInteractiveEvents(g, task.id, () => buildTaskDialog(task));
-      iconsLayer.appendChild(g);
-    }
-  } else {
-    for (const sab of currentMap.sabotages) {
-      const classes = ['map-icon-group', 'sabotage-icon'];
-      if (sab.critical) classes.push('critical-sabotage');
-      if (sab.isDoor) classes.push('door-sabotage');
-
-      const g = createSvgEl('g', {
-        class: classes.join(' '),
-        'data-id': sab.id,
-        tabindex: '0',
-        role: 'button',
-        'aria-label': `${sab.room} ${sab.name}`
-      });
-
-      g.appendChild(createSvgEl('circle', {
-        cx: sab.x,
-        cy: sab.y,
-        r: sab.isDoor ? 12 : 15,
-        class: 'icon-bg',
-        filter: 'url(#glow-red)'
-      }));
-
-      const text = createSvgEl('text', {
-        x: sab.x,
-        y: sab.y + 0.5,
-        class: 'icon-glyph'
-      });
-      text.textContent = sab.glyph;
-      g.appendChild(text);
-
-      attachInteractiveEvents(g, sab.id, () => buildSabotageDialog(sab));
-      iconsLayer.appendChild(g);
-    }
-  }
+  const isTask = currentMode === 'crewmate';
+  const items = isTask ? currentMap.tasks : currentMap.sabotages;
+  iconsLayer.replaceChildren(...items.map(item => {
+    const icon = createMapIcon(item, isTask, {
+      'data-id': item.id,
+      tabindex: '0',
+      role: 'button',
+      'aria-label': `${item.room} ${item.name}`
+    });
+    attachInteractiveEvents(icon, item.id, () => isTask ? buildTaskDialog(item) : buildSabotageDialog(item));
+    return icon;
+  }));
 }
 
 // 5. Event Binding Helper (Hover + Click/Tap)
@@ -804,16 +811,179 @@ function renderLegend() {
   legendEl.hidden = legendEl.childElementCount === 0;
 }
 
-function renderMapRules({ name, nameJa, rules }) {
+function renderRulesMiniMap({ name, viewBox: { width, height }, theme, geometry, features, sabotages, rules }) {
+  const { corridors, rooms } = geometry;
+  rulesMapFigure.hidden = corridors.length === 0 && rooms.length === 0;
+  rulesMiniMap.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  rulesMiniMap.style.backgroundColor = theme.outer;
+  rulesMiniTitle.textContent = `${name} の縮小マップ`;
+
+  const corridorShapes = corridors.map(({ shape, ...attrs }) => createSvgEl(shape, { class: 'corridor', ...attrs }));
+  const roomShapes = rooms.map(({ shape, id, name, enName, labelX, labelY, subLabelY, ...attrs }) =>
+    createSvgEl(shape, { class: 'room', ...attrs })
+  );
+  rulesMiniGeometry.replaceChildren(...corridorShapes, ...roomShapes);
+  const leaders = createSvgEl('g');
+  rulesMiniMarkers.replaceChildren(leaders);
+  rulesMiniPlaces.replaceChildren();
+
+  const meetings = [];
+  const spawns = [];
+  for (const feature of features) {
+    if (feature.kind !== 'button' && feature.kind !== 'spawn') continue;
+    const x = feature.shape === 'circle' ? feature.cx : feature.x + feature.width / 2;
+    const y = feature.shape === 'circle' ? feature.cy : feature.y + feature.height / 2;
+    const markers = feature.kind === 'button' ? meetings : spawns;
+    markers.push({ x, y, title: feature.title });
+  }
+  if (!meetings.length && rules?.emergencyButtonPosition) {
+    meetings.push({ ...rules.emergencyButtonPosition, title: rules.emergencyButton });
+  }
+  const critical = sabotages.filter(item => item.critical)
+    .map(({ x, y, name, room }) => ({ x, y, title: name, room }));
+  const groups = { meeting: meetings, critical, spawn: spawns };
+  const anchors = [...meetings, ...critical, ...spawns];
+  const size = Math.max(width, height) * 0.024;
+  const radius = width * 0.027;
+  const placed = [];
+  let number = 0;
+
+  for (const key of rulesMiniKey) {
+    const type = key.dataset.marker;
+    const markers = groups[type];
+    key.hidden = markers.length === 0;
+    if (!markers.length) continue;
+    for (const { x, y, title, room } of markers) {
+      const group = createSvgEl('g');
+      const label = createSvgEl('title');
+      label.textContent = room ? `${title}（場所 ${room}）` : title;
+      group.append(label, createSvgEl('use', {
+        href: `#rules-pin-${type}`,
+        x: x - size / 2,
+        y: y - size / 2,
+        width: size,
+        height: size
+      }));
+      rulesMiniMarkers.appendChild(group);
+      if (type === 'meeting') continue;
+
+      number += 1;
+      // Place the number near its pin, with space for the other pins and numbers.
+      const position = placeRulesMapNumber(x, y, width, height, radius, size / 2, anchors, placed);
+      placed.push(position);
+      const badge = createSvgEl('g', { class: `rules-map-number rules-map-number-${type}` });
+      leaders.appendChild(createSvgEl('line', {
+        x1: x, y1: y, x2: position.x, y2: position.y,
+        class: `rules-map-leader rules-map-number-${type}`, 'stroke-width': width * 0.003
+      }));
+      const disc = createSvgEl('circle', { cx: position.x, cy: position.y, r: radius, 'stroke-width': width * 0.004 });
+      const text = createSvgEl('text', { x: position.x, y: position.y, 'font-size': width * 0.041, dy: '0.05em' });
+      text.textContent = number;
+      badge.append(disc, text);
+      rulesMiniMarkers.appendChild(badge);
+      const row = document.createElement('li');
+      const keyNumber = document.createElement('span');
+      keyNumber.className = `rules-place-number rules-map-number-${type}`;
+      keyNumber.textContent = number;
+      const details = document.createElement('span');
+      details.className = 'rules-place-details';
+      const keyName = document.createElement('span');
+      keyName.className = 'rules-place-name';
+      keyName.textContent = title.replace(/^出現候補（(.+)）$/, '$1');
+      details.appendChild(keyName);
+      if (room) {
+        const roomLabel = document.createElement('span');
+        roomLabel.className = 'rules-place-room';
+        roomLabel.textContent = room;
+        details.appendChild(roomLabel);
+      }
+      row.append(keyNumber, details);
+      rulesMiniPlaces.appendChild(row);
+    }
+  }
+  const meetingLocation = meetings.length
+    ? rules?.emergencyButton?.split('。', 1)[0] || meetings.map(marker => marker.title).join('、')
+    : '';
+  rulesMiniDesc.textContent = [
+    meetingLocation,
+    number > 0 ? '番号の地点は直後の一覧を参照' : ''
+  ].filter(Boolean).map(text => `${text}。`).join('');
+  rulesMiniPlaces.hidden = number === 0;
+}
+
+function placeRulesMapNumber(x, y, width, height, radius, pinRadius, anchors, placed) {
+  const margin = radius * 1.25;
+  const step = (radius + pinRadius) * 1.12;
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (let ring = 1; ring <= 8; ring++) {
+    for (let direction = 0; direction < 12; direction++) {
+      const angle = -Math.PI / 2 + direction * Math.PI / 6;
+      const spot = { x: x + Math.cos(angle) * step * ring, y: y + Math.sin(angle) * step * ring };
+      if (spot.x < margin || spot.x > width - margin || spot.y < margin || spot.y > height - margin) continue;
+      if (anchors.some(pin => distance(pin, spot) < step)) continue;
+      if (placed.some(label => distance(label, spot) < radius * 2.3)) continue;
+      return spot;
+    }
+  }
+  return { x: Math.max(margin, Math.min(width - margin, x)), y: Math.max(margin, Math.min(height - margin, y)) };
+}
+
+function renderRulesSamples(map) {
+  const task = map.tasks.find(item => !item.visual);
+  const visual = map.tasks.find(item => item.visual);
+  const scan = maps[0].tasks.find(item => item.id === 'med-scan');
+  const sabotage = map.sabotages.find(item => !item.critical && !item.isDoor);
+  const critical = map.sabotages.find(item => item.critical);
+  const door = map.sabotages.find(item => item.isDoor);
+  const equipment = map.surveillance[0] ?? map.features[0];
+  const available = { task, visual, sabotage, critical, door, vent: map.vents.length, 'equipment-focus': equipment };
+  for (const item of rulesGuideItems) item.hidden = !available[item.dataset.guideKind];
+  const items = { task, visual, scan, sabotage, critical, door: door ?? maps[0].sabotages.find(item => item.isDoor) };
+  const center = { x: 0, y: 0 };
+  for (const sample of rulesSamples) {
+    const type = sample.dataset.mapSample;
+    sample.replaceChildren();
+    if (type === 'vent') {
+      sample.append(createVentProp(center, map.ventStyle), createVentHotspot(center));
+    } else if (type === 'equipment' || type === 'equipment-focus') {
+      if (!equipment) continue;
+      sample.appendChild(createEquipmentProp(equipment, 0, 0));
+      if (type === 'equipment-focus') {
+        const shape = equipment.shape === 'rect'
+          ? { shape: 'rect', x: -equipment.width / 2, y: -equipment.height / 2, width: equipment.width, height: equipment.height }
+          : { shape: 'circle', cx: 0, cy: 0, r: equipment.r };
+        sample.appendChild(createEquipmentHotspot(shape, { class: 'hotspot-area rules-hotspot-demo' }));
+      }
+    } else if (items[type]) {
+      sample.appendChild(createMapIcon({ ...items[type], ...center }, ['task', 'visual', 'scan'].includes(type)));
+    }
+  }
+}
+
+function renderMapRules(map) {
+  const { name, nameJa, rules } = map;
+  const rows = [
+    [rules?.emergencyButton, 'circle-dot'],
+    [rules?.criticalSabotages, 'flame'],
+    ...(rules?.notes ?? []).map(note => [note, 'map-pin'])
+  ].filter(([text]) => text);
   mapRulesTitle.textContent = `${name}（${nameJa}）`;
   mapRules.replaceChildren();
-  const lines = [rules?.emergencyButton, rules?.criticalSabotages, ...(rules?.notes ?? [])].filter(Boolean);
-  mapRulesSection.hidden = lines.length === 0;
-  for (const line of lines) {
+  mapRulesSection.hidden = rows.length === 0;
+  rulesMapJump.hidden = mapRulesSection.hidden;
+  if (!rows.length) return;
+  for (const [text, iconName] of rows) {
     const li = document.createElement('li');
-    li.textContent = line;
+    const icon = document.createElement('span');
+    icon.className = 'rules-icon';
+    icon.dataset.icon = iconName;
+    icon.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = text;
+    li.append(icon, label);
     mapRules.appendChild(li);
   }
+  renderRulesMiniMap(map);
 }
 
 function mapFromHash() {
@@ -854,6 +1024,7 @@ function setMap(map) {
   renderAllVentLinks();
   renderLegend();
   renderMapRules(map);
+  renderRulesSamples(map);
 }
 
 function renderMapPicker() {
@@ -913,12 +1084,22 @@ mapScroll.addEventListener('scroll', updateDialogPosition);
 rulesBtn.addEventListener('click', () => {
   unpinAndClose(false);
   rulesModal.showModal();
+  rulesCard.scrollTop = 0;
+  updateRulesMotion();
 });
 rulesCloseBtn.addEventListener('click', () => rulesModal.close());
 rulesModal.addEventListener('click', (e) => {
   if (e.target === rulesModal) rulesModal.close();
 });
-rulesModal.addEventListener('close', () => rulesBtn.focus({ preventScroll: true }));
+rulesModal.addEventListener('close', () => {
+  updateRulesMotion();
+  rulesBtn.focus({ preventScroll: true });
+});
+reducedRulesMotion.addEventListener('change', updateRulesMotion);
+window.addEventListener('resize', updateRulesMotion);
+for (const button of rulesJumpButtons) {
+  button.addEventListener('click', () => jumpToRulesHeading(button.dataset.rulesJump));
+}
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !rulesModal.open) unpinAndClose();

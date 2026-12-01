@@ -4,6 +4,7 @@
 
 - `id` は URL の `#map=polus` などに使います。`name` は英語名、`nameJa` は日本語名、`badge` は上部の短い表示名です。`theme` は背景の中心色 `inner`、外側の色 `outer`、星と格子の有無 `stars`、`grid` を持ちます。
 - `rules` の `emergencyButton`、`criticalSabotages`、`notes`（文字列の配列）は基本ルールに表示されます。データが空の雛形では `rules` を省略できます。
+- 基本ルールの縮小図には `features` の `button`・`spawn` と `critical: true` の妨害を表示します。`button` の仕掛けを持たないマップでは `rules.emergencyButtonPosition`（`{ x, y }`）で会議ボタンの位置だけを指定できます。
 - `geometry` の `corridors`、`rooms`、`decor` は `shape` と SVG 属性を直に持ちます。`rect` は `x, y, width, height`、`circle` は `cx, cy, r`、`polygon` は `points`、`path` は `d` を指定します。部屋に `id, name, enName, labelX, labelY` を設定します。副ラベルの Y 座標 `subLabelY` は省略時に `labelY + 18` です。`decor` の `roomId` を指定すると、その部屋の図形とラベルの間に描画します。省略時は全室のラベルを描いた後に置きます。
 - `tasks` は `id, room, name, enName, type, visual, x, y, glyph, description, tip` を持ちます。`sabotages` は `id, room, name, enName, category, critical, isDoor, x, y, glyph, effect, howToFix, tip` を持ちます。`room` は表示用の文字列です。任意の `roomId` は `geometry.rooms` の `id` を参照します。
 - `surveillance` と `features` は同じ形で、`id, kind, shape, title, subtitle, badge, description, details`（文字列の配列）と図形属性を持ちます。範囲は `rect` または `circle` で指定します。絵の位置は既定で図形の中央です。`propX` と `propY` で位置を、`propType` で同じ配列内の別の `kind` の絵を指定できます。任意の `glyph` は汎用プレビューに使います。

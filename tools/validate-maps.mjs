@@ -285,6 +285,10 @@ function validateMap(value, path) {
     const at = `${path}.rules`;
     const rules = record(map.rules, at);
     fields(rules, ['emergencyButton', 'criticalSabotages'], at);
+    if ('emergencyButtonPosition' in rules) {
+      const position = record(rules.emergencyButtonPosition, `${at}.emergencyButtonPosition`);
+      point(position.x, position.y, `${at}.emergencyButtonPosition`);
+    }
     for (const note of array(rules.notes, `${at}.notes`)) {
       check(isText(note), `${at}.notes`, '空でない文字列が必要です');
     }

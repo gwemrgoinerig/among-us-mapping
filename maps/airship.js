@@ -435,7 +435,7 @@ const lights = {
 
 const doors = {
   enName: 'Door Sabotage', category: '移動妨害', critical: false, isDoor: true,
-  glyph: '🚪', preview: 'doorManual',
+  glyph: '🚪', preview: 'doorSwipe',
   howToFix: '閉じた扉を調べ、読み取り部にカードを上から下へ一定の速さで通します。扉は時間経過では開かず、閉じた扉ごとに操作します。'
 };
 
@@ -512,7 +512,7 @@ const surveillance = [
   {
     id: 'security-monitor', roomId: 'security', kind: 'monitor', shape: 'rect', x: 757, y: 701, width: 43, height: 29,
     title: '監視カメラ モニター（セキュリティルーム）', subtitle: 'Security Cameras',
-    badge: '監視設備（共通）', glyph: '📷',
+    badge: '監視設備（共通）', glyph: '📷', preview: 'cameraSwitch',
     description: 'エンジンルーム、金庫室、アーカイブ、セキュリティルーム、貨物室、ミーティングルームの映像を、左右のボタンで1画面ずつ切り替えます。',
     details: [
       '設置物は7基あり、切り替えて見られる映像は6画面です。アーカイブ付近にはカメラが2基あります。',
@@ -554,32 +554,38 @@ const features = [
   feature('meeting-room', 'emergency-button', 'button', 735, 94, '緊急会議ボタン', 'Emergency Button',
     'ミーティングルーム中央のテーブルにあるボタンで、緊急会議を開けます。致命的なサボタージュ、通信妨害、停電の間は押せません。',
     ['昇降機の左岸から長いはしごを登ります。', '死体の通報でも会議を開けます。通報で会議が始まると、衝突コースの妨害は解除されます。']),
-  feature('gap-room', 'ladder-meeting', 'ladder', 649, 160, 'ミーティングルームのはしご', 'Ladder',
-    '昇降機の左岸とミーティングルームの西端を上下に結びます。',
-    ['端に近づいて使うと昇降できます。上側には会議ボタンとゴミ排出口があります。']),
+  {
+    ...feature('gap-room', 'ladder-meeting', 'ladder', 649, 160, 'ミーティングルームのはしご', 'Ladder',
+      '昇降機の左岸とミーティングルームの西端を上下に結びます。',
+      ['端に近づいて使うと昇降できます。上側には会議ボタンとゴミ排出口があります。']),
+    outsideRoom: true
+  },
   feature('gap-room', 'ladder-gap', 'ladder', 877, 263, '昇降機右岸のはしご', 'Ladder',
     '右岸上段と、配電盤や衝突回避端末のある下段を上下に結びます。',
     ['アーカイブへの通路や足場の乗り口は上段側にあります。']),
   feature('main-hall', 'ladder-electrical', 'ladder', 887, 551, 'メインホールと電気室のはしご', 'Ladder',
     'メインホール南東の小区画から、電気室北側へ降りられます。',
     ['電気室の中は試合ごとに通れる扉が変わるため、上り口への帰り道も覚えておきましょう。']),
-  feature('gap-room', 'moving-platform', 'platform', 730, 238, '昇降機の移動足場', 'Moving Platform',
-    '吹き抜けを横切り、左右の岸を結ぶ1人用の足場です。足場がいる岸で使えます。',
-    ['試合開始時は左岸にあり、乗って渡ると反対岸に残ります。会議後もその岸にあります。',
-      '反対側から呼び戻せません。足場がない側からは、メインホールとシャワー室の方を回れます。']),
+  {
+    ...feature('gap-room', 'moving-platform', 'platform', 730, 238, '昇降機の移動足場', 'Moving Platform',
+      '吹き抜けを横切り、左右の岸を結ぶ1人用の足場です。足場がいる岸で使えます。',
+      ['試合開始時は左岸にあり、乗って渡ると反対岸に残ります。会議後もその岸にあります。',
+        '反対側から呼び戻せません。足場がない側からは、メインホールとシャワー室の方を回れます。']),
+    outsideRoom: true
+  },
   feature('electrical', 'electrical-maze', 'other', 1032, 616, '電気室の内部扉', 'Electrical Maze',
     '電気室内の扉は、試合ごとに開閉の組み合わせが変わります。',
     ['閉じた内部扉は開けられません。開いている別の小区画を経由します。',
       'ブレーカーの番号順と、歩ける経路は別々に確認しましょう。'], 'generic'),
   {
     id: 'card-door', kind: 'door', shape: 'circle', cx: 287, cy: 506, r: 13,
-    title: 'カードで開ける扉（武器庫への通路）', subtitle: 'Door Swipe', badge: 'マップの仕掛け', preview: 'doorManual',
+    title: 'カードで開ける扉（武器庫への通路）', subtitle: 'Door Swipe', badge: 'マップの仕掛け', preview: 'doorSwipe',
     description: '西側横通路から武器庫へ下る枝にある扉です。ドア閉鎖で閉じたら、カードを上から下へスワイプして開けます。',
     details: ['カードは一定の速さで通しましょう。', '閉じた扉ごとに解除が必要です。']
   },
   feature('lounge', 'toilet-stalls', 'door', 1340, 222, 'ラウンジの個室扉', 'Toilet Stalls',
     'ラウンジ東側に4つのトイレ個室があります。扉を調べると開きます。',
-    ['「トイレを掃除する」は、タスクの目印で指定された個室で行います。'], 'doorManual'),
+    ['「トイレを掃除する」は、タスクの目印で指定された個室で行います。'], 'doorTap'),
   feature('main-hall', 'decon-room', 'decon', 909, 355, '除染用の小室', 'Decontamination',
     'メインホール北東の小室に、ショートタスクの除染装置があります。',
     ['シャワー室へ向かうには、メインホールの東側の通路を使います。']),

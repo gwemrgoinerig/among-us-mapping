@@ -150,11 +150,11 @@
   </main>
 
   <!-- Rules Modal -->
-  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+  <dialog id="rules-modal" class="modal-backdrop" aria-labelledby="rules-modal-title">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="rules-modal-title">Among Us 基本ルール</h2>
-        <button id="rules-close" class="dialog-close" type="button" aria-label="閉じる">×</button>
+        <button id="rules-close" class="dialog-close" type="button" aria-label="閉じる" autofocus>×</button>
       </div>
       <div class="modal-content">
         <div class="rule-grid">
@@ -185,7 +185,7 @@
             <li><strong>会議フェーズ:</strong> 死体の発見（レポート）や緊急会議ボタンで議論・投票を行い、怪しい人を追放する。</li>
           </ol>
         </div>
-        <section class="rule-flow" aria-labelledby="map-rules-title">
+        <section id="map-rules-section" class="rule-flow" aria-labelledby="map-rules-title" hidden>
           <h3 id="map-rules-title"></h3>
           <ul id="map-rules"></ul>
         </section>
@@ -194,7 +194,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script type="module" src="app.js"></script>
 </body>

@@ -429,7 +429,7 @@ const doorSabotage = {
   critical: false,
   isDoor: true,
   glyph: '🚪',
-  preview: 'doorManual',
+  preview: 'doorSwitches',
   howToFix: '閉まっている扉を調べ、8個のスイッチのうち赤く示された4個を切り替えます。扉は手動で開けるまで閉まっています。'
 };
 
@@ -523,7 +523,7 @@ const surveillance = [
     id: 'security-monitor', roomId: 'security', kind: 'monitor',
     shape: 'rect', x: 83, y: 416, width: 45, height: 30,
     title: '監視カメラ モニター（セキュリティ）', subtitle: 'Security Cameras',
-    badge: '監視設備（共通）', glyph: '📹',
+    badge: '監視設備（共通）', glyph: '📹', preview: 'cameraSwitch',
     description: 'セキュリティルームの端末で、屋外の6方向の映像をリアルタイムで確認できます。左右の矢印で1画面ずつ切り替えます。',
     details: [
       '映像は East、Central、Northeast、South、Southwest、Northwest の6方向です。地図のカメラマーカーは設置位置の目安です。',
@@ -630,7 +630,7 @@ const features = [
   {
     id: 'manual-door', kind: 'door', shape: 'circle', cx: 552, cy: 693, r: 16,
     title: '手動で開ける扉', subtitle: 'Manual Doors - Office West Entrance',
-    badge: 'マップの仕掛け', preview: 'doorManual',
+    badge: 'マップの仕掛け', preview: 'doorSwitches',
     description: '封鎖された扉は、近づいて操作し、8個のうち赤い4個のスイッチを切り替えると開けられます。',
     details: [
       'この西口を含め、電気室・酸素ルーム・ウェポンルーム・通信室・オフィス・研究室・保管庫の計12枚が封鎖の対象です。',

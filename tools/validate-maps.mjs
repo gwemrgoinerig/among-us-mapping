@@ -1,4 +1,5 @@
 import * as nodeModule from 'node:module';
+import { distanceToRoom, parsePath, parsePolygon } from './svg-geometry.mjs';
 
 // Load the browser's .js ES modules without a package.json.
 function load(url, context, nextLoad) {
@@ -33,6 +34,8 @@ const { ventArt } = await import('../vent-art.js');
 const ventStyles = ['grate', ...Object.keys(ventArt)];
 
 const errors = [];
+const warnings = [];
+const roomTolerance = 12;
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 const shapeNumbers = {
@@ -78,8 +81,62 @@ function shape(item, path, options = Object.keys(shapeNumbers)) {
   if (item.shape === 'circle') {
     fields(item, ['r'], path, value => Number.isFinite(value) && value > 0, '正の数値');
   }
-  if (item.shape === 'polygon') fields(item, ['points'], path);
-  if (item.shape === 'path') fields(item, ['d'], path);
+  if (item.shape === 'polygon' || item.shape === 'path') {
+    const key = item.shape === 'polygon' ? 'points' : 'd';
+    const parse = item.shape === 'polygon' ? parsePolygon : parsePath;
+    if (!check(isText(item[key]), `${path}.${key}`, '空でない文字列が必要です')) return;
+    try {
+      return parse(item[key]);
+    } catch (error) {
+      check(false, `${path}.${key}`, error.message);
+    }
+  }
+}
+
+function ventComponents(vents) {
+  const components = new Map();
+  for (const id of vents.keys()) {
+    if (components.has(id)) continue;
+    const members = new Set([id]);
+    const pending = [id];
+    for (let index = 0; index < pending.length; index++) {
+      const current = pending[index];
+      components.set(current, members);
+      for (const peer of vents.get(current).connects) {
+        if (!vents.get(peer)?.connects.includes(current) || members.has(peer)) continue;
+        members.add(peer);
+        pending.push(peer);
+      }
+    }
+  }
+  return components;
+}
+
+function validateNetworks(networks, vents, path) {
+  const networkIds = new Set();
+  const membership = new Map();
+  const components = ventComponents(vents);
+  for (const [index, entry] of networks.entries()) {
+    const at = `${path}[${index}]${isText(entry?.id) ? ` (${entry.id})` : ''}`;
+    const network = record(entry, at);
+    uniqueId(network.id, networkIds, `${at}.id`);
+    fields(network, ['label'], at);
+    const ids = new Set();
+    const listed = array(network.ventIds, `${at}.ventIds`);
+    for (const id of listed) {
+      if (!check(vents.has(id), `${at}.ventIds`, `ベント「${id}」が存在しません`)) continue;
+      if (!check(!ids.has(id), `${at}.ventIds`, `ベント「${id}」が重複しています`)) continue;
+      ids.add(id);
+      check(!membership.has(id), `${at}.ventIds`, `ベント「${id}」は「${membership.get(id)}」にも含まれています`);
+      if (!membership.has(id)) membership.set(id, network.id);
+    }
+    if (!check(listed.length > 0, `${at}.ventIds`, 'ベントが 1 つ以上必要です') || ids.size === 0) continue;
+    const component = components.get(ids.values().next().value);
+    const unrelated = [...ids].filter(id => !component.has(id));
+    const missing = [...component].filter(id => !ids.has(id));
+    if (unrelated.length) check(false, `${at}.ventIds`, `別の接続系統が含まれています（${unrelated.join(', ')}）`);
+    if (missing.length) check(false, `${at}.ventIds`, `同じ接続系統のベントが不足しています（${missing.join(', ')}）`);
+  }
 }
 
 function validateMap(value, path) {
@@ -102,19 +159,38 @@ function validateMap(value, path) {
 
   const geometry = record(map.geometry, `${path}.geometry`);
   const roomIds = new Set();
+  const roomShapes = new Map();
   const rooms = array(geometry.rooms, `${path}.geometry.rooms`);
   for (const [index, entry] of rooms.entries()) {
-    const at = `${path}.geometry.rooms[${index}]`;
+    const at = `${path}.geometry.rooms[${index}]${isText(entry?.id) ? ` (${entry.id})` : ''}`;
     const room = record(entry, at);
     uniqueId(room.id, roomIds, `${at}.id`);
     fields(room, ['name', 'enName'], at);
     fields(room, ['labelX', 'labelY'], at, Number.isFinite, '数値');
     if ('subLabelY' in room) fields(room, ['subLabelY'], at, Number.isFinite, '数値');
-    shape(room, at);
+    const outline = shape(room, at);
+    roomShapes.set(room.id, { room, outline });
+    if (outline?.curved) warnings.push(`${at}.d: 曲線を含むため、この部屋の内外判定を省略します`);
   }
 
   function roomReference(item, at) {
     if ('roomId' in item) check(roomIds.has(item.roomId), `${at}.roomId`, `部屋「${item.roomId}」が存在しません`);
+  }
+
+  function checkRoomCenter(item, x, y, at) {
+    if ('outsideRoom' in item) {
+      check(typeof item.outsideRoom === 'boolean', `${at}.outsideRoom`, '真偽値が必要です');
+      if (item.outsideRoom === true) {
+        check('roomId' in item, `${at}.outsideRoom`, 'roomId が必要です');
+        return;
+      }
+    }
+    const shape = roomShapes.get(item.roomId);
+    if (!shape || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    const distance = distanceToRoom(shape.room, shape.outline, x, y);
+    if (distance > roomTolerance) {
+      check(false, at, `中心 (${x}, ${y}) が部屋「${item.roomId}」の外にあります（縁から ${distance.toFixed(1)}、許容 ${roomTolerance}）`);
+    }
   }
 
   const corridors = array(geometry.corridors, `${path}.geometry.corridors`);
@@ -135,7 +211,7 @@ function validateMap(value, path) {
     const items = array(map[key], `${path}.${key}`);
     populated ||= items.length > 0;
     for (const [index, entry] of items.entries()) {
-      const at = `${path}.${key}[${index}]`;
+      const at = `${path}.${key}[${index}]${isText(entry?.id) ? ` (${entry.id})` : ''}`;
       const item = record(entry, at);
       uniqueId(item.id, itemIds, `${at}.id`);
       roomReference(item, at);
@@ -156,14 +232,17 @@ function validateMap(value, path) {
         if (item.shape === 'rect') {
           point(item.x, item.y, at);
           point(item.x + item.width, item.y + item.height, `${at} 右下`);
+          checkRoomCenter(item, item.x + item.width / 2, item.y + item.height / 2, at);
         } else if (item.shape === 'circle') {
           point(item.cx - item.r, item.cy - item.r, `${at} 左上`);
           point(item.cx + item.r, item.cy + item.r, `${at} 右下`);
+          checkRoomCenter(item, item.cx, item.cy, at);
         }
         continue;
       }
 
       point(item.x, item.y, at);
+      checkRoomCenter(item, item.x, item.y, at);
       if (key === 'vents') {
         fields(item, ['room'], at);
         const connects = array(item.connects, `${at}.connects`);
@@ -178,8 +257,10 @@ function validateMap(value, path) {
       } else {
         fields(item, ['category', 'effect', 'howToFix'], at);
         fields(item, ['critical', 'isDoor'], at, value => typeof value === 'boolean', '真偽値');
-        if ('timer' in item) fields(item, ['timer'], at, value => Number.isInteger(value) && value > 0, '正の整数');
-        fields(item, ['previewLabel', 'previewHint'].filter(field => field in item), at);
+        if (item.critical === true || 'timer' in item) {
+          fields(item, ['timer'], at, value => Number.isInteger(value) && value > 0, '正の整数');
+        }
+        fields(item, ['previewLabel', 'previewHint'].filter(field => item.critical === true || field in item), at);
       }
     }
   }
@@ -197,16 +278,7 @@ function validateMap(value, path) {
 
   if ('ventNetworks' in map) {
     const networks = array(map.ventNetworks, `${path}.ventNetworks`);
-    const networkIds = new Set();
-    for (const [index, entry] of networks.entries()) {
-      const at = `${path}.ventNetworks[${index}]`;
-      const network = record(entry, at);
-      uniqueId(network.id, networkIds, `${at}.id`);
-      fields(network, ['label'], at);
-      for (const id of array(network.ventIds, `${at}.ventIds`)) {
-        check(vents.has(id), `${at}.ventIds`, `ベント「${id}」が存在しません`);
-      }
-    }
+    validateNetworks(networks, vents, `${path}.ventNetworks`);
   }
 
   if (populated || 'rules' in map) {
@@ -225,6 +297,7 @@ for (const [index, map] of maps.entries()) {
   uniqueId(map?.id, mapIds, `${path}.id`);
   validateMap(map, path);
 }
+if (warnings.length > 0) console.warn(warnings.map(warning => `注意: ${warning}`).join('\n'));
 if (errors.length > 0) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

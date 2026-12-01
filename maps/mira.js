@@ -483,8 +483,8 @@ const features = [
     ]
   },
   ...balconyDoors.map(door => ({
-    ...door, kind: 'door', roomId: 'balcony', shape: 'circle', cy: 918, r: 16,
-    badge: 'マップの仕掛け', glyph: '🚪',
+    ...door, kind: 'door', roomId: 'balcony', outsideRoom: true, shape: 'circle', cy: 918, r: 16,
+    badge: 'マップの仕掛け', glyph: '🚪', preview: 'doorProximity',
     description: 'カフェテリアとバルコニーを結ぶガラス扉です。近づくと自動で開きます。',
     details: [
       'カフェテリアの南に同じ仕組みの扉が2枚あります。',

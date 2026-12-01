@@ -12,13 +12,14 @@ export const previewTypes = new Set([
   'camera', 'admin', 'vent', 'generic', 'keypad', 'switches', 'doorManual', 'vitals',
   'doorlog', 'binoculars', 'ladder', 'platform', 'zipline', 'decon', 'button',
   'spawn', 'temperature', 'waterPlants', 'sortSamples', 'artifact', 'waterJug',
-  'cleanVent', 'insertKeys', 'mushroomMixup', 'weatherNode', 'mushroomDoor', 'burger'
+  'cleanVent', 'insertKeys', 'mushroomMixup', 'weatherNode', 'mushroomDoor', 'burger',
+  'cameraSwitch', 'doorIdle', 'doorSwitches', 'doorSwipe', 'doorProximity', 'doorTap'
 ]);
 
 const hotspotPreviews = {
   monitor: 'camera', camera: 'camera', admin: 'admin', vitals: 'vitals',
   doorlog: 'doorlog', binoculars: 'binoculars', ladder: 'ladder', platform: 'platform',
-  zipline: 'zipline', decon: 'decon', button: 'button', spawn: 'spawn', door: 'doorManual'
+  zipline: 'zipline', decon: 'decon', button: 'button', spawn: 'spawn', door: 'doorIdle'
 };
 
 function resolvePreviewType({ id, preview, kind, critical, timer }) {
@@ -93,6 +94,17 @@ export function stopPreview() {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
+}
+
+function drawSlidingDoor(ctx, x, opening) {
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(x, 25, 112, 82);
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(x + 3, 28, 52 - opening, 76);
+  ctx.fillRect(x + 57 + opening, 28, 52 - opening, 76);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, 25, 112, 82);
 }
 
 function drawScene(ctx, w, h, type, t, p, item, ventPaths) {
@@ -539,6 +551,35 @@ function drawScene(ctx, w, h, type, t, p, item, ventPaths) {
       break;
     }
 
+    case 'cameraSwitch': {
+      ctx.save();
+      const feed = Math.min(5, Math.floor(p * 6));
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(59, 25, 190, 80);
+      ctx.fillStyle = ['#34465a', '#355054', '#43475d', '#4d485c', '#3d5149', '#484e55'][feed];
+      ctx.fillRect(65, 31, 178, 68);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(65, 31, 178, 68);
+      const corner = 85 + feed * 24;
+      ctx.beginPath();
+      ctx.moveTo(65, 81);
+      ctx.lineTo(corner, 61);
+      ctx.lineTo(corner, 32);
+      ctx.moveTo(corner, 61);
+      ctx.lineTo(243, 80);
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(84 + ((feed * 27 + t * 21) % 132), 77, 11, 13);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('◀', 38, 69);
+      ctx.fillText('▶', 259, 69);
+      ctx.fillText(`CAM ${feed + 1} / 6`, 122, 120);
+      ctx.restore();
+      break;
+    }
+
     case 'admin': {
       // Mini rooms + blinking silhouettes
       ctx.strokeStyle = '#34d399';
@@ -645,6 +686,90 @@ function drawScene(ctx, w, h, type, t, p, item, ventPaths) {
       ctx.fillRect(222, 32, 28, 68);
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(226, 39 + 44 * pull, 20, 12);
+      break;
+    }
+
+    case 'doorIdle': {
+      ctx.save();
+      drawSlidingDoor(ctx, 98, 0);
+      ctx.restore();
+      break;
+    }
+
+    case 'doorSwitches': {
+      ctx.save();
+      const flipped = Math.min(4, Math.floor(p * 6));
+      const opening = Math.min(39, Math.max(0, (p - 2 / 3) * 140));
+      drawSlidingDoor(ctx, 49, opening);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(177, 34, 83, 66);
+      for (let i = 0; i < 8; i++) {
+        const x = 184 + (i % 4) * 19;
+        const y = 39 + Math.floor(i / 4) * 29;
+        const needsFlip = i % 2 === 0;
+        const on = !needsFlip || i / 2 < flipped;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x, y, 13, 23);
+        ctx.fillStyle = on ? '#4ade80' : '#f87171';
+        ctx.fillRect(x + 2, y + (on ? 3 : 12), 9, 8);
+      }
+      ctx.restore();
+      break;
+    }
+
+    case 'doorSwipe': {
+      ctx.save();
+      const accepted = p >= 0.68;
+      drawSlidingDoor(ctx, 45, Math.min(40, Math.max(0, (p - 0.68) * 140)));
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(189, 24, 62, 77);
+      ctx.fillStyle = accepted ? '#4ade80' : '#f87171';
+      ctx.fillRect(229, 30, 13, 6);
+      const y = 30 + 56 * Math.min(1, p / 0.68);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(199, y, 34, 21);
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(204, y + 4, 6, 14);
+      ctx.restore();
+      break;
+    }
+
+    case 'doorProximity': {
+      ctx.save();
+      const approach = Math.min(1, p / 0.35);
+      const crossing = Math.min(1, Math.max(0, (p - 0.35) * 2));
+      const opening = Math.min(42, Math.max(0, (p - 0.35) * 180));
+      drawSlidingDoor(ctx, 116, opening);
+      const x = 57 + 53 * approach + 113 * crossing;
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x, 61, 15, 25);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(x + 7, 64, 9, 7);
+      ctx.restore();
+      break;
+    }
+
+    case 'doorTap': {
+      ctx.save();
+      const open = Math.max(0, Math.min(1, (p - 0.45) * 3.8));
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(110, 26, 88, 80);
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(113, 28);
+      ctx.lineTo(191 - open * 61, 28 + open * 10);
+      ctx.lineTo(191 - open * 61, 104 - open * 10);
+      ctx.lineTo(113, 104);
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(179 - open * 55, 64, 5, 5);
+      if (p > 0.18 && p < 0.46) {
+        ctx.strokeStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(182, 66, 6 + p * 19, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
       break;
     }
 

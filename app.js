@@ -8,6 +8,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 let currentMode = 'crewmate'; // 'crewmate' | 'impostor'
 let pinnedId = null;
 let dialogTarget = null;
+let detailFocusOrigin = null;
 let currentMap;
 let ventsById;
 let ventComponents;
@@ -48,6 +49,7 @@ const dialogCloseBtn = document.getElementById('dialog-close');
 const rulesBtn = document.getElementById('btn-rules');
 const rulesModal = document.getElementById('rules-modal');
 const rulesCloseBtn = document.getElementById('rules-close');
+const mapRulesSection = document.getElementById('map-rules-section');
 const mapRulesTitle = document.getElementById('map-rules-title');
 const mapRules = document.getElementById('map-rules');
 const narrowMap = window.matchMedia('(max-width: 768px)');
@@ -395,16 +397,22 @@ function renderAllVentLinks(activeVentId = null) {
   ventLinksLayer.innerHTML = '';
   if (currentMode !== 'impostor') return;
 
+  const nearby = new Set(ventsById.get(activeVentId)?.connects);
+  nearby.add(activeVentId);
   for (const { ids, edges } of ventComponents) {
     const isActive = ids.has(activeVentId);
+    // Keep the original map's highlight for its fully connected groups.
+    const originalHighlight = currentMap === maps[0] && nearby.size === ids.size;
     for (const [a, b] of edges) {
+      const direct = a.id === activeVentId || b.id === activeVentId;
+      const emphasis = isActive ? (direct || originalHighlight ? ' active' : ' related') : '';
       ventLinksLayer.appendChild(
         createSvgEl('line', {
           x1: a.x,
           y1: a.y,
           x2: b.x,
           y2: b.y,
-          class: isActive ? 'vent-link-line active' : 'vent-link-line'
+          class: `vent-link-line${emphasis}`
         })
       );
     }
@@ -417,7 +425,7 @@ function renderAllVentLinks(activeVentId = null) {
             cx: v.x,
             cy: v.y,
             r: 16,
-            class: 'vent-link-ring'
+            class: nearby.has(id) ? 'vent-link-ring' : 'vent-link-ring related'
           })
         );
       }
@@ -507,7 +515,7 @@ function renderIcons() {
 function attachInteractiveEvents(el, id, getDialogData) {
   const isVent = ventsById.has(id);
   el.addEventListener('mouseenter', () => {
-    if (pinnedId && pinnedId !== id) return;
+    if (pinnedId || rulesModal.open) return;
     if (isVent) renderAllVentLinks(id);
     openDialog(getDialogData(), el, false);
   });
@@ -518,24 +526,30 @@ function attachInteractiveEvents(el, id, getDialogData) {
     closeDialog();
   });
 
-  el.addEventListener('click', (e) => {
-    e.stopPropagation();
+  function togglePin(fromKeyboard) {
     if (pinnedId === id) {
       unpinAndClose();
       return;
     }
     clearSelectedHighlight();
     pinnedId = id;
+    detailFocusOrigin = fromKeyboard ? el : null;
     el.classList.add('selected');
     if (isVent) renderAllVentLinks(id);
     else if (currentMode === 'impostor') clearVentLinksIfUnpinned();
     openDialog(getDialogData(), el, true);
+    if (fromKeyboard) dialogCloseBtn.focus({ preventScroll: true });
+  }
+
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePin(false);
   });
 
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (!e.repeat) togglePin(true);
     }
   });
 }
@@ -603,11 +617,11 @@ function buildVentDialog(vent) {
     .map((v) => v.room)
     .join(' / ');
   const details = [
-    'インポスターが使えます。クルーは、役職が有効な場合に「エンジニア」だけが使えます。',
+    'インポスターが使えます。クルーは、役職が有効な試合の「エンジニア」だけが使えます（通信妨害の間は使えません）。',
     'ベント内に潜伏している間は姿が見えませんが、キルクールダウンは一時停止します。'
   ];
   if (currentMap.surveillance.some(({ kind }) => kind === 'admin')) {
-    details.push('管理室のアドミンでは「部屋間の瞬間移動」として見えるため注意が必要です。');
+    details.push('アドミンで人数が数えられる部屋どうしを移動すると、人数が一瞬で移ったように見えることがあります。');
   }
 
   return {
@@ -666,14 +680,22 @@ function openDialog(data, targetEl, isPinned) {
   dialogTarget = targetEl;
   dialogEl.classList.toggle('pinned', isPinned);
   dialogEl.classList.remove('hidden');
+  dialogEl.scrollTop = 0;
 
   dialogPreview.classList.remove('hidden');
   startPreview(previewCanvas, data.item, currentMap.ventStyle);
 
   positionDialog(targetEl);
+  if (isPinned && narrowMap.matches) revealSheetTarget(targetEl);
 }
 
 function positionDialog(targetEl) {
+  if (pinnedId && narrowMap.matches) {
+    dialogEl.style.left = '';
+    dialogEl.style.top = '';
+    return;
+  }
+
   const rect = targetEl.getBoundingClientRect();
   const dialogRect = dialogEl.getBoundingClientRect();
   const margin = 14;
@@ -701,20 +723,35 @@ function positionDialog(targetEl) {
   dialogEl.style.top = `${Math.round(top)}px`;
 }
 
-function closeDialog() {
+function closeDialog(restoreFocus = true) {
+  const origin = detailFocusOrigin;
+  detailFocusOrigin = null;
   dialogTarget = null;
   stopPreview();
   dialogEl.classList.add('hidden');
+  if (restoreFocus && origin?.isConnected) origin.focus({ preventScroll: true });
+}
+
+function mapViewport() {
+  const { left, top } = mapScroll.getBoundingClientRect();
+  return { left, top, right: left + mapScroll.clientWidth, bottom: top + mapScroll.clientHeight };
+}
+
+function revealSheetTarget(targetEl) {
+  const target = targetEl.getBoundingClientRect();
+  const viewport = mapViewport();
+  if (target.left < viewport.left) mapScroll.scrollLeft += target.left - viewport.left;
+  else if (target.right > viewport.right) mapScroll.scrollLeft += target.right - viewport.right;
+  if (target.top < viewport.top) mapScroll.scrollTop += target.top - viewport.top;
+  else if (target.bottom > viewport.bottom) mapScroll.scrollTop += target.bottom - viewport.bottom;
 }
 
 function updateDialogPosition() {
   if (!dialogTarget) return;
   const target = dialogTarget.getBoundingClientRect();
-  const viewport = mapScroll.getBoundingClientRect();
-  const right = viewport.left + mapScroll.clientWidth;
-  const bottom = viewport.top + mapScroll.clientHeight;
-  if (target.right <= viewport.left || target.left >= right ||
-      target.bottom <= viewport.top || target.top >= bottom) {
+  const viewport = mapViewport();
+  if (target.right <= viewport.left || target.left >= viewport.right ||
+      target.bottom <= viewport.top || target.top >= viewport.bottom) {
     unpinAndClose();
     return;
   }
@@ -725,38 +762,45 @@ function clearSelectedHighlight() {
   document.querySelectorAll('.selected').forEach((node) => node.classList.remove('selected'));
 }
 
-function unpinAndClose() {
+function unpinAndClose(restoreFocus = true) {
   pinnedId = null;
   clearSelectedHighlight();
   renderAllVentLinks(null);
-  closeDialog();
+  closeDialog(restoreFocus);
 }
 
 // Legend Renderer
 function renderLegend() {
   const { tasks, sabotages, surveillance, features, vents } = currentMap;
-  const hotspots = surveillance.length || features.length
-    ? '<div class="legend-item"><span class="legend-ghost"></span>監視設備・マップの仕掛け（触ると説明）</div>'
-    : '';
+  legendEl.replaceChildren();
+
+  function addItem(label, color, critical = false) {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    const symbol = document.createElement('span');
+    symbol.className = color ? 'legend-dot' : 'legend-ghost';
+    if (color) symbol.style.backgroundColor = color;
+    if (critical) symbol.style.boxShadow = '0 0 0 2px #fef08a';
+    const text = document.createElement('span');
+    text.textContent = label;
+    item.append(symbol, text);
+    legendEl.appendChild(item);
+  }
+
   if (currentMode === 'crewmate') {
-    legendEl.innerHTML = `
-      ${tasks.some(task => !task.visual) ? '<div class="legend-item"><span class="legend-dot" style="background:#0ea5e9"></span>通常タスク</div>' : ''}
-      ${tasks.some(task => task.visual) ? '<div class="legend-item"><span class="legend-dot" style="background:#10b981"></span>ビジュアルタスク（可視）</div>' : ''}
-      ${hotspots}
-    `;
+    if (tasks.some(task => !task.visual)) addItem('通常タスク', '#0ea5e9');
+    if (tasks.some(task => task.visual)) addItem('ビジュアルタスク（可視）', '#10b981');
   } else {
     const critical = sabotages.filter(sab => sab.critical);
     const timers = new Set(critical.map(sab => sab.timer));
     const timer = critical[0]?.timer;
     const criticalLabel = timers.size === 1 && timer ? `致命的サボタージュ（${timer}秒）` : '致命的サボタージュ';
-    legendEl.innerHTML = `
-      ${sabotages.some(sab => !sab.critical && !sab.isDoor) ? '<div class="legend-item"><span class="legend-dot" style="background:#e11d48"></span>通常サボタージュ</div>' : ''}
-      ${critical.length ? `<div class="legend-item"><span class="legend-dot" style="background:#dc2626; box-shadow:0 0 0 2px #fef08a"></span>${criticalLabel}</div>` : ''}
-      ${sabotages.some(sab => sab.isDoor) ? '<div class="legend-item"><span class="legend-dot" style="background:#d97706"></span>ドア閉鎖</div>' : ''}
-      ${vents.length ? '<div class="legend-item"><span class="legend-dot" style="background:#fb7185"></span>ベント（点線は直接のつながり）</div>' : ''}
-      ${hotspots}
-    `;
+    if (sabotages.some(sab => !sab.critical && !sab.isDoor)) addItem('通常サボタージュ', '#e11d48');
+    if (critical.length) addItem(criticalLabel, '#dc2626', true);
+    if (sabotages.some(sab => sab.isDoor)) addItem('ドア閉鎖', '#d97706');
+    if (vents.length) addItem('ベント（点線は直接のつながり）', '#fb7185');
   }
+  if (surveillance.length || features.length) addItem('監視設備・マップの仕掛け（触ると説明）');
   legendEl.hidden = legendEl.childElementCount === 0;
 }
 
@@ -764,6 +808,7 @@ function renderMapRules({ name, nameJa, rules }) {
   mapRulesTitle.textContent = `${name}（${nameJa}）`;
   mapRules.replaceChildren();
   const lines = [rules?.emergencyButton, rules?.criticalSabotages, ...(rules?.notes ?? [])].filter(Boolean);
+  mapRulesSection.hidden = lines.length === 0;
   for (const line of lines) {
     const li = document.createElement('li');
     li.textContent = line;
@@ -779,8 +824,8 @@ function mapFromHash() {
 function setMap(map) {
   if (map === currentMap) return;
   pinnedId = null;
-  closeDialog();
-  rulesModal.classList.add('hidden');
+  closeDialog(false);
+  if (rulesModal.open) rulesModal.close();
 
   currentMap = map;
   ventsById = new Map(map.vents.map(vent => [vent.id, vent]));
@@ -842,7 +887,7 @@ function setMode(mode) {
   tabCrew.setAttribute('aria-selected', String(mode === 'crewmate'));
   tabImp.setAttribute('aria-selected', String(mode === 'impostor'));
 
-  unpinAndClose();
+  unpinAndClose(false);
   renderHotspots();
   renderIcons();
   renderAllVentLinks();
@@ -852,27 +897,31 @@ function setMode(mode) {
 // Event Listeners
 tabCrew.addEventListener('click', () => setMode('crewmate'));
 tabImp.addEventListener('click', () => setMode('impostor'));
-dialogCloseBtn.addEventListener('click', unpinAndClose);
+dialogCloseBtn.addEventListener('click', () => unpinAndClose());
 
 guideMap.addEventListener('click', () => {
   if (pinnedId) unpinAndClose();
 });
 
 window.addEventListener('hashchange', () => setMap(mapFromHash()));
-window.addEventListener('resize', updateDialogPosition);
+window.addEventListener('resize', () => {
+  if (pinnedId && narrowMap.matches) revealSheetTarget(dialogTarget);
+  updateDialogPosition();
+});
 mapScroll.addEventListener('scroll', updateDialogPosition);
 
-rulesBtn.addEventListener('click', () => rulesModal.classList.remove('hidden'));
-rulesCloseBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
-rulesModal.addEventListener('click', (e) => {
-  if (e.target === rulesModal) rulesModal.classList.add('hidden');
+rulesBtn.addEventListener('click', () => {
+  unpinAndClose(false);
+  rulesModal.showModal();
 });
+rulesCloseBtn.addEventListener('click', () => rulesModal.close());
+rulesModal.addEventListener('click', (e) => {
+  if (e.target === rulesModal) rulesModal.close();
+});
+rulesModal.addEventListener('close', () => rulesBtn.focus({ preventScroll: true }));
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    rulesModal.classList.add('hidden');
-    unpinAndClose();
-  }
+  if (e.key === 'Escape' && !rulesModal.open) unpinAndClose();
 });
 
 // Initialize

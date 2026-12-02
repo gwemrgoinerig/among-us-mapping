@@ -70,6 +70,10 @@
   </header>
 
   <main class="map-stage">
+    <!-- Floats at the top right of the map, so it takes no room from the top bar or the map. -->
+    <button id="btn-map-only" class="map-only-btn" type="button" aria-pressed="false">
+      <i class="rules-icon" data-icon="map" aria-hidden="true"></i> マップのみ
+    </button>
     <div class="map-scroll" id="map-scroll" role="region" aria-label="マップの表示範囲" tabindex="0">
       <div class="map-wrapper" id="map-wrapper">
         <svg

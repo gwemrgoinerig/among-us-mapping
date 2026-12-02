@@ -6,6 +6,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // State
 let currentMode = 'crewmate'; // 'crewmate' | 'impostor'
+let mapOnly = false; // hide every marker and show only the floor plan and the room names
 let pinnedId = null;
 let dialogTarget = null;
 let detailFocusOrigin = null;
@@ -16,6 +17,7 @@ let ventComponents;
 // DOM Elements
 const tabCrew = document.getElementById('tab-crewmate');
 const tabImp = document.getElementById('tab-impostor');
+const mapOnlyBtn = document.getElementById('btn-map-only');
 const topbar = document.querySelector('.topbar');
 const mapPicker = document.getElementById('map-picker');
 const mapBadge = document.getElementById('map-badge');
@@ -780,6 +782,15 @@ function unpinAndClose(restoreFocus = true) {
 function renderLegend() {
   const { tasks, sabotages, surveillance, features, vents } = currentMap;
   legendEl.replaceChildren();
+  if (mapOnly) {
+    // Keep the row, so the map does not change size, and say why the markers are gone.
+    const note = document.createElement('div');
+    note.className = 'legend-item';
+    note.textContent = 'マップのみを表示中（目印を隠しています）';
+    legendEl.appendChild(note);
+    legendEl.hidden = false;
+    return;
+  }
 
   function addItem(label, color, critical = false) {
     const item = document.createElement('div');
@@ -1065,9 +1076,26 @@ function setMode(mode) {
   renderLegend();
 }
 
+// Map only: the markers stay rendered and CSS hides them, so switching back is instant.
+function setMapOnly(on) {
+  if (mapOnly === on) return;
+  mapOnly = on;
+  mapOnlyBtn.setAttribute('aria-pressed', String(on));
+  guideMap.classList.toggle('map-only', on);
+  if (on) unpinAndClose(false);
+  renderLegend();
+}
+
+// Choosing a side shows its markers again, also from the map-only view.
+function showMode(mode) {
+  setMapOnly(false);
+  setMode(mode);
+}
+
 // Event Listeners
-tabCrew.addEventListener('click', () => setMode('crewmate'));
-tabImp.addEventListener('click', () => setMode('impostor'));
+tabCrew.addEventListener('click', () => showMode('crewmate'));
+tabImp.addEventListener('click', () => showMode('impostor'));
+mapOnlyBtn.addEventListener('click', () => setMapOnly(!mapOnly));
 dialogCloseBtn.addEventListener('click', () => unpinAndClose());
 
 guideMap.addEventListener('click', () => {

@@ -135,6 +135,7 @@
 .rules-icon[data-icon="lock"] { --rules-icon: url("assets/icons/tabler/lock.svg"); }
 .rules-icon[data-icon="map-pin"] { --rules-icon: url("assets/icons/tabler/map-pin.svg"); }
 .rules-icon[data-icon="hand-click"] { --rules-icon: url("assets/icons/tabler/hand-click.svg"); }
+.rules-icon[data-icon="map"] { --rules-icon: url("assets/icons/tabler/map.svg"); }
 
 .rules-roles,
 .rules-actions,

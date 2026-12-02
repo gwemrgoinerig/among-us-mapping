@@ -226,6 +226,58 @@ body {
   overflow: hidden;
 }
 
+/* Map only: floats at the top right of the map, so it takes no room from the top bar or the map.
+   No marker or room name of the five maps sits under it at any width where the whole map fits. */
+.map-only-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.map-only-btn:hover {
+  background: rgba(30, 41, 59, 0.94);
+}
+
+.map-only-btn:focus-visible {
+  outline: 2px solid var(--gold-color);
+  outline-offset: 2px;
+}
+
+.map-only-btn[aria-pressed="true"] {
+  background: rgba(7, 89, 133, 0.94);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+.map-only-btn .rules-icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (pointer: coarse) {
+  .map-only-btn {
+    min-height: 38px;
+    padding-inline: 14px;
+  }
+}
+
 .map-scroll {
   flex: 1;
   min-height: 0;
@@ -419,6 +471,14 @@ body {
 .vent-link-ring.related {
   opacity: 0.35;
   stroke-width: 1.5;
+}
+
+/* Map only: hide every marker and keep the floor plan and the room names. */
+#guide-map.map-only #props-layer,
+#guide-map.map-only #vent-links-layer,
+#guide-map.map-only #hotspots-layer,
+#guide-map.map-only #icons-layer {
+  display: none;
 }
 
 /* Map Legend */

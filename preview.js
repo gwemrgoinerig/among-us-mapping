@@ -67,7 +67,8 @@ export function startPreview(canvas, item, ventStyle) {
   startTime = performance.now();
 
   const render = (now) => {
-    const t = ((now - startTime) / 1000) % 4; // 4-second seamless loop
+    // 4-second seamless loop. The first frame can be stamped slightly before startTime; never go below zero.
+    const t = (Math.max(0, now - startTime) / 1000) % 4;
     const p = t / 4; // 0..1
 
     ctx.clearRect(0, 0, w, h);

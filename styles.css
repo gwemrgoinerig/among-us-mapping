@@ -825,6 +825,33 @@ body {
 .hover-overflow #dialog-footer { display: none; }
 .hover-overflow .dialog-overflow-note { display: inline; }
 
+/* app.js measures, with the fonts actually in use, whether the top bar fits on one row without shrinking anything. */
+.topbar-measuring > * {
+  flex-shrink: 0;
+}
+
+/* Above 1100px, when the row does not fit, use the same two rows as narrower screens
+   (title and map picker on top, team tabs and the rules button below) instead of hiding map buttons. */
+.topbar.topbar-stacked {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: center;
+  height: auto;
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.topbar-stacked .brand,
+.topbar-stacked .mode-tabs {
+  justify-self: start;
+}
+
+.topbar-stacked .map-picker,
+.topbar-stacked .topbar-actions {
+  justify-self: end;
+}
+
 @media (max-width: 1100px) {
   .topbar {
     height: auto;

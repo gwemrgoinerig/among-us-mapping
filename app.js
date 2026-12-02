@@ -79,6 +79,7 @@ const rulesFlowList = rulesFlow.querySelector('.rules-flow');
 const reducedRulesMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const narrowRulesFlow = window.matchMedia('(max-width: 640px)');
 const narrowMap = window.matchMedia('(max-width: 768px)');
+const narrowTopbar = window.matchMedia('(max-width: 1100px)');
 
 let rulesVisibility;
 
@@ -1344,6 +1345,31 @@ async function copyShareLink() {
     : 'コピーできませんでした。アドレス欄の URL を共有してください。';
 }
 
+// Above 1100px the top bar stays on one row only while everything fits at its natural width with the fonts
+// in use; otherwise it takes the two-row layout of narrower screens, so no map button hides behind a scroll.
+function fitTopbar() {
+  topbar.classList.remove('topbar-stacked');
+  if (narrowTopbar.matches) return;
+  topbar.classList.add('topbar-measuring');
+  const style = getComputedStyle(topbar);
+  const items = [...topbar.children];
+  let needed = items.reduce((sum, item) => sum + item.getBoundingClientRect().width, 0)
+    + parseFloat(style.columnGap) * (items.length - 1)
+    + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  // Judge with the longest map badge, so switching maps never changes the bar's layout.
+  const shownBadge = mapBadge.textContent;
+  const shownWidth = mapBadge.getBoundingClientRect().width;
+  let widestBadge = shownWidth;
+  for (const map of maps) {
+    mapBadge.textContent = map.badge;
+    widestBadge = Math.max(widestBadge, mapBadge.getBoundingClientRect().width);
+  }
+  mapBadge.textContent = shownBadge;
+  needed += widestBadge - shownWidth;
+  topbar.classList.remove('topbar-measuring');
+  topbar.classList.toggle('topbar-stacked', needed > topbar.getBoundingClientRect().width + 0.01);
+}
+
 function setMap(map) {
   if (map === currentMap) return;
   pinnedId = null;
@@ -1446,6 +1472,8 @@ guideMap.addEventListener('click', () => {
 });
 
 window.addEventListener('hashchange', applyHash);
+// Before the dialog is placed, because placing it reads where the top bar ends.
+window.addEventListener('resize', fitTopbar);
 window.addEventListener('resize', updateDialogPosition);
 narrowMap.addEventListener('change', ({ matches }) => {
   if (matches && pinnedId) {
@@ -1482,4 +1510,6 @@ document.addEventListener('keydown', (e) => {
 // Initialize
 renderMapPicker();
 applyHash();
+fitTopbar();
+document.fonts?.ready.then(fitTopbar);
 new ResizeObserver(() => fitBackground()).observe(guideMap);

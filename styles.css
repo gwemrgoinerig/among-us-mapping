@@ -746,6 +746,57 @@ body {
 
 .dialog-overflow-note { display: none; }
 
+/* Pinned only. Sticks to the bottom of the panel so that the button stays in view while the text scrolls.
+   The negative bottom offset and margin, and the bottom padding, equal the panel's bottom padding (11px),
+   so that the row also covers that padding and no scrolled text shows below it. */
+.dialog-share {
+  position: sticky;
+  bottom: -11px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 6px 0 -11px;
+  padding: 6px 0 11px;
+  border-top: 1px solid var(--border-subtle);
+  background: rgb(15, 23, 42);
+}
+
+.dialog-share[hidden] { display: none; }
+
+.dialog-share-btn {
+  padding: 3px 10px;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dialog-share-btn:hover,
+.dialog-share-btn:focus-visible {
+  background: rgba(56, 189, 248, 0.26);
+  color: #e0f2fe;
+}
+
+.dialog-share-status {
+  font-size: 12px;
+  color: #a7f3d0;
+}
+
+.dialog-share-status[data-tone="warn"] { color: #fde68a; }
+
+@media (pointer: coarse) {
+  .dialog-share-btn {
+    min-height: 36px;
+    padding-inline: 14px;
+  }
+}
+
 .detail-dialog.hover-overflow:not(.hidden) {
   display: flex;
   flex-direction: column;

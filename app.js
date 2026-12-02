@@ -48,6 +48,9 @@ const dialogPreview = document.getElementById('dialog-preview');
 const previewCanvas = document.getElementById('preview-canvas');
 const dialogBody = document.getElementById('dialog-body');
 const dialogFooter = document.getElementById('dialog-footer');
+const dialogShare = document.getElementById('dialog-share');
+const dialogShareBtn = document.getElementById('dialog-share-btn');
+const dialogShareStatus = document.getElementById('dialog-share-status');
 const dialogCloseBtn = document.getElementById('dialog-close');
 
 const rulesBtn = document.getElementById('btn-rules');
@@ -549,6 +552,7 @@ function attachInteractiveEvents(el, id, getDialogData) {
     if (isVent) renderAllVentLinks(id);
     else if (currentMode === 'impostor') clearVentLinksIfUnpinned();
     openDialog(getDialogData(), el, true);
+    syncHash();
     if (fromKeyboard) dialogCloseBtn.focus({ preventScroll: true });
   }
 
@@ -834,6 +838,8 @@ function openDialog(data, targetEl, isPinned) {
   dialogBody.replaceChildren(...data.sections.map(section => renderDialogSection(section, data.item.id)));
   renderDialogLocations(data, isPinned);
   dialogFooter.textContent = isPinned ? `📌 固定表示中 — ${data.footer}` : data.footer;
+  dialogShare.hidden = !isPinned;
+  dialogShareStatus.textContent = '';
   dialogTarget = targetEl;
   dialogEl.classList.toggle('pinned', isPinned);
   dialogEl.classList.remove('hidden');
@@ -987,6 +993,13 @@ function revealMapTarget(targetEl) {
   else if (target.bottom > viewport.bottom) mapScroll.scrollTop += target.bottom - viewport.bottom;
 }
 
+function centerMapTarget(targetEl) {
+  const target = targetEl.getBoundingClientRect();
+  const viewport = mapViewport();
+  mapScroll.scrollLeft += (target.left + target.right - viewport.left - viewport.right) / 2;
+  mapScroll.scrollTop += (target.top + target.bottom - viewport.top - viewport.bottom) / 2;
+}
+
 function updateDialogPosition() {
   if (!dialogTarget) return;
   if (pinnedId && narrowMap.matches) {
@@ -1008,10 +1021,12 @@ function clearSelectedHighlight() {
 }
 
 function unpinAndClose(restoreFocus = true) {
+  const wasPinned = pinnedId !== null;
   pinnedId = null;
   clearSelectedHighlight();
   renderAllVentLinks(null);
   closeDialog(restoreFocus);
+  if (wasPinned) syncHash();
 }
 
 // Legend Renderer
@@ -1238,6 +1253,97 @@ function mapFromHash() {
   return maps.find(map => map.id === id) ?? maps[0];
 }
 
+function hashFor(mapId, itemId = null) {
+  const params = new URLSearchParams({ map: mapId });
+  if (itemId) params.set('item', itemId);
+  return `#${params}`;
+}
+
+// Keep the address bar in step with the map and the pinned item so that the URL can be shared.
+// replaceState keeps the history unchanged. Safari throws when it is called too often in a short time;
+// the page then keeps working and the address bar catches up on the next change.
+function syncHash() {
+  const hash = hashFor(currentMap.id, pinnedId);
+  if (location.hash === hash) return;
+  try {
+    history.replaceState(history.state, '', hash);
+  } catch {
+    // The copy button builds the link from the pinned item, so it stays correct.
+  }
+}
+
+// Tasks are drawn in crew mode, sabotages and vents in impostor mode; equipment appears in both.
+function modeForItem(map, id) {
+  if (map.tasks.some(item => item.id === id)) return 'crewmate';
+  if (map.sabotages.some(item => item.id === id) || map.vents.some(item => item.id === id)) return 'impostor';
+  if ([...map.surveillance, ...map.features].some(item => item.id === id)) return currentMode;
+  return null;
+}
+
+// Open the map and the pinned item named in the URL (#map=<id>&item=<id>).
+// When keyboard focus is in the dialog, it stays with the dialog, or goes back to the map when the dialog closes.
+// A page load does not move focus.
+function applyHash() {
+  const focusInDialog = dialogEl.contains(document.activeElement);
+  const previousTarget = dialogTarget;
+  const target = pinFromHash();
+  if (!focusInDialog) return;
+  if (target) {
+    detailFocusOrigin = target;
+    if (!dialogEl.contains(document.activeElement)) dialogCloseBtn.focus({ preventScroll: true });
+  } else if (previousTarget?.isConnected) {
+    revealMapTarget(previousTarget);
+    previousTarget.focus({ preventScroll: true });
+  } else {
+    mapPicker.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+}
+
+// Returns the marker of the pinned item, or null when nothing is pinned.
+function pinFromHash() {
+  setMap(mapFromHash());
+  const itemId = new URLSearchParams(location.hash.slice(1)).get('item');
+  if (!itemId) {
+    if (pinnedId) unpinAndClose(false);
+    return null;
+  }
+  if (itemId === pinnedId) return dialogTarget;
+  const mode = modeForItem(currentMap, itemId);
+  if (mode) setMode(mode);
+  const target = mode && guideMap.querySelector(`[data-id="${CSS.escape(itemId)}"][tabindex="0"]`);
+  if (!target) {
+    // Drop an item that this map does not have, so the address bar shows what is open.
+    unpinAndClose(false);
+    syncHash();
+    return null;
+  }
+  if (rulesModal.open) rulesModal.close();
+  // The shared item has to be visible, so leave the map-only view.
+  setMapOnly(false);
+  target.dispatchEvent(new MouseEvent('click'));
+  // A shared link lands with the item in the middle of the visible map, not at its edge.
+  if (narrowMap.matches) centerMapTarget(target);
+  return target;
+}
+
+async function copyShareLink() {
+  const sharedId = pinnedId;
+  const url = new URL(location.href);
+  url.hash = hashFor(currentMap.id, sharedId);
+  dialogShareStatus.textContent = '';
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(url.href);
+  } catch {
+    copied = false;
+  }
+  if (pinnedId !== sharedId) return;
+  dialogShareStatus.dataset.tone = copied ? 'ok' : 'warn';
+  dialogShareStatus.textContent = copied
+    ? 'コピーしました'
+    : 'コピーできませんでした。アドレス欄の URL を共有してください。';
+}
+
 function setMap(map) {
   if (map === currentMap) return;
   pinnedId = null;
@@ -1289,8 +1395,7 @@ function renderMapPicker() {
     button.appendChild(nameJa);
     button.addEventListener('click', () => {
       setMap(map);
-      const hash = `#map=${map.id}`;
-      if (location.hash !== hash) history.replaceState(history.state, '', hash);
+      syncHash();
     });
     mapPicker.appendChild(button);
   }
@@ -1334,12 +1439,13 @@ tabCrew.addEventListener('click', () => showMode('crewmate'));
 tabImp.addEventListener('click', () => showMode('impostor'));
 mapOnlyBtn.addEventListener('click', () => setMapOnly(!mapOnly));
 dialogCloseBtn.addEventListener('click', () => unpinAndClose());
+dialogShareBtn.addEventListener('click', copyShareLink);
 
 guideMap.addEventListener('click', () => {
   if (pinnedId) unpinAndClose();
 });
 
-window.addEventListener('hashchange', () => setMap(mapFromHash()));
+window.addEventListener('hashchange', applyHash);
 window.addEventListener('resize', updateDialogPosition);
 narrowMap.addEventListener('change', ({ matches }) => {
   if (matches && pinnedId) {
@@ -1375,5 +1481,5 @@ document.addEventListener('keydown', (e) => {
 
 // Initialize
 renderMapPicker();
-setMap(mapFromHash());
+applyHash();
 new ResizeObserver(() => fitBackground()).observe(guideMap);
